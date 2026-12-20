@@ -1238,6 +1238,112 @@
     from { opacity: 0; transform: translateX(-26px) rotateY(8deg) translateZ(-40px); }
     to { opacity: 1; transform: none; }
   }
+  /* ============================================================
+     Intro v3 - mobile onboarding layout
+     ============================================================ */
+  .intro-backdrop {
+    --intro-accent: var(--blue);
+    --intro-tint: var(--tint-blue);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 54px 24px 24px;
+    perspective: 1200px;
+  }
+  .intro-top { width: 100%; display: flex; justify-content: center; margin-bottom: 6px; }
+  .intro-dots { display: flex; align-items: center; gap: 10px; }
+  .intro-dot {
+    width: 10px; height: 10px; min-height: 0; padding: 0; border: 0;
+    border-radius: 999px; background: var(--border-strong); opacity: .55;
+    transition: width .3s cubic-bezier(.22,.68,.32,1), background .3s ease,
+                opacity .3s ease, box-shadow .3s ease;
+  }
+  .intro-dot:hover:not(:disabled) { opacity: 1; }
+  .intro-dot.is-active {
+    width: 30px; opacity: 1; background: var(--intro-accent);
+    box-shadow: 0 0 14px var(--intro-accent);
+  }
+  .intro-dot:focus-visible { outline: none; box-shadow: var(--glow); }
+
+  .intro-stage {
+    flex: 1; width: min(640px, 100%); min-height: 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center;
+  }
+
+  .intro-icon-wrap { width: auto; height: auto; margin-bottom: 30px; animation: none; transform-style: flat; }
+  .intro-icon {
+    position: static; inset: auto; transform: none;
+    width: 116px; height: 116px; border-radius: 30px;
+    display: grid; place-items: center; font-size: 46px;
+    color: var(--intro-accent);
+    background: var(--intro-tint);
+    border: 1.5px solid var(--intro-accent);
+    box-shadow: 0 0 90px 12px var(--intro-tint), inset 0 1px 0 rgba(255, 255, 255, .08);
+    animation: iconBreath 5s ease-in-out infinite;
+  }
+  @keyframes iconBreath {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-8px) rotate(2deg); }
+  }
+
+  .intro-title {
+    margin: 0 0 16px; font-family: var(--font-mono);
+    font-size: clamp(30px, 6vw, 46px); font-weight: 800; line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .intro-kicker {
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 22px; padding: 7px 16px; border-radius: 999px;
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--intro-accent);
+    border: 1px solid var(--intro-accent);
+    background: transparent;
+  }
+  .intro-kicker::before { display: none; }
+  .intro-lead {
+    margin: 0 auto; max-width: 46ch; color: var(--muted);
+    font-size: clamp(14px, 2.4vw, 16px); line-height: 1.6;
+  }
+  .intro-body {
+    width: 100%; max-width: 560px; min-height: 0; margin-top: 18px;
+    text-align: left; font-size: 14px; line-height: 1.7;
+  }
+
+  .intro-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .intro-chips span {
+    padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-alt); color: var(--muted);
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+
+  .intro-footer {
+    width: min(640px, 100%); display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-top: 10px; padding-top: 18px; border-top: 0;
+  }
+  .intro-skip {
+    position: static; min-height: 52px; padding: 0 18px; border-radius: 14px;
+    background: transparent; border: 0; color: var(--muted); font-size: 14px; font-weight: 600;
+  }
+  .intro-skip:hover:not(:disabled) { color: var(--ink); background: var(--surface-alt); }
+  .intro-next {
+    min-height: 52px; padding: 0 28px; border-radius: 14px;
+    background: var(--intro-accent); color: #0b0b0b;
+    font-size: 15px; font-weight: 800; border: 0;
+    box-shadow: 0 10px 30px var(--intro-tint);
+  }
+  .intro-next:hover:not(:disabled) {
+    filter: brightness(1.08); transform: translateY(-1px);
+    box-shadow: 0 14px 36px var(--intro-tint);
+  }
+  .intro-footer.is-final .intro-skip { display: none; }
+  .intro-footer.is-final .intro-next { flex: 1; }
+
+  @media (max-width: 720px) {
+    .intro-backdrop { padding: 44px 18px 20px; }
+    .intro-icon { width: 96px; height: 96px; border-radius: 24px; font-size: 38px; }
+    .intro-icon-wrap { margin-bottom: 24px; }
+  }
 </style>
 </head>
 <body>
@@ -1516,34 +1622,23 @@
 </div>
 
 <div class="intro-backdrop" id="introOverlay" hidden>
-  <div class="intro-orbit" aria-hidden="true">
-    <span class="orbit-token t1">&lt;/&gt;</span>
-    <span class="orbit-token t2">{ }</span>
-    <span class="orbit-token t3">data:</span>
-    <span class="orbit-token t4">.css</span>
-    <span class="orbit-token t5">.js</span>
-    <span class="orbit-token t6">&lt;svg&gt;</span>
+  <div class="intro-top">
+    <div class="intro-dots" id="introDots" role="tablist" aria-label="Intro slides"></div>
   </div>
   <div class="intro-stage" role="dialog" aria-modal="true" aria-labelledby="introTitle">
-    <button class="intro-skip" id="introSkip" type="button">Skip <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     <div class="intro-slide" id="introSlide">
-      <div class="intro-icon-wrap" aria-hidden="true">
-        <div class="intro-icon-layer layer-3"></div>
-        <div class="intro-icon-layer layer-2"></div>
-        <div class="intro-icon" id="introIcon"><i class="fa-solid fa-cubes"></i></div>
+      <div class="intro-icon-wrap">
+        <div class="intro-icon" id="introIcon" aria-hidden="true"><i class="fa-solid fa-cubes"></i></div>
       </div>
-      <div class="intro-kicker" id="introKicker">01 / 03</div>
       <h2 class="intro-title" id="introTitle">Welcome</h2>
+      <div class="intro-kicker" id="introKicker">On-device extraction</div>
       <p class="intro-lead" id="introLead"></p>
       <div class="intro-body" id="introBody"></div>
     </div>
-    <div class="intro-footer">
-      <div class="intro-dots" id="introDots" aria-hidden="true"></div>
-      <div class="intro-nav">
-        <button id="introBack" class="btn-ghost" type="button"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</button>
-        <button id="introNext" class="btn-primary" type="button">Next <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-      </div>
-    </div>
+  </div>
+  <div class="intro-footer" id="introFooter">
+    <button id="introSkip" class="intro-skip" type="button">Skip</button>
+    <button id="introNext" class="intro-next" type="button">Next <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
   </div>
 </div>
 
@@ -2424,7 +2519,7 @@
   var introLead = document.getElementById('introLead');
   var introBody = document.getElementById('introBody');
   var introDots = document.getElementById('introDots');
-  var introBack = document.getElementById('introBack');
+  var introFooter = document.getElementById('introFooter');
   var introNext = document.getElementById('introNext');
   var introSkip = document.getElementById('introSkip');
   var previewStage = document.getElementById('previewStage');
@@ -2676,32 +2771,39 @@
   var INTRO_SLIDES = [
     {
       icon: 'fa-cubes',
+      accent: '#f97316',
+      tint: 'rgba(249, 115, 22, .14)',
       title: 'Welcome to Asset Studio',
+      tag: 'On-device extraction',
       lead: 'Turn any HTML page into a clean, portable site package.',
-      body: '<p>Asset Studio pulls the CSS, JavaScript, SVG and <code>data:</code> URIs out of an HTML file and rewrites the references for you.</p>' +
-            '<p>Everything runs <strong>100% on your device</strong> - nothing is uploaded anywhere.</p>'
+      body: '<p style="text-align:center">Asset Studio pulls the CSS, JavaScript, SVG and <code>data:</code> URIs out of an HTML file and rewrites the references for you. Everything runs <strong>100% on your device</strong> - nothing is uploaded anywhere.</p>'
     },
     {
       icon: 'fa-wand-magic-sparkles',
-      title: 'What it can do',
-      lead: 'A complete asset pipeline in your browser.',
-      body: '<ul class="intro-list">' +
-        '<li><i class="fa-brands fa-css3-alt ico-css" aria-hidden="true"></i><span><strong>Extract CSS &amp; JS</strong> - inline <code>&lt;style&gt;</code> and <code>&lt;script&gt;</code> blocks become real files.</span></li>' +
-        '<li><i class="fa-solid fa-shapes ico-img" aria-hidden="true"></i><span><strong>Data URIs &amp; SVG</strong> - embedded images, fonts and inline icons are split out.</span></li>' +
-        '<li><i class="fa-solid fa-eye ico-js" aria-hidden="true"></i><span><strong>Live preview</strong> - resize it and check the result before exporting.</span></li>' +
-        '<li><i class="fa-solid fa-file-zipper ico-font" aria-hidden="true"></i><span><strong>ZIP export</strong> - download the whole site, or single assets.</span></li>' +
-        '</ul>'
+      accent: '#10b981',
+      tint: 'rgba(16, 185, 129, .14)',
+      title: 'A full asset pipeline',
+      tag: 'CSS · JS · SVG · Data URIs',
+      lead: 'Split, rewrite, preview and export - in one pass.',
+      body: '<div class="intro-chips"><span>Extract CSS</span><span>Extract JS</span><span>Inline SVG</span><span>Data URIs</span><span>Live preview</span><span>ZIP export</span></div>' +
+            '<ul class="intro-list" style="margin-top:16px">' +
+            '<li><i class="fa-solid fa-layer-group ico-img" aria-hidden="true"></i><span><strong>One pass</strong> - assets are deduplicated and named from context.</span></li>' +
+            '<li><i class="fa-solid fa-shield-halved ico-css" aria-hidden="true"></i><span><strong>Private by design</strong> - no uploads, and the Android app works offline.</span></li>' +
+            '</ul>'
     },
     {
       icon: 'fa-list-check',
+      accent: '#8b5cf6',
+      tint: 'rgba(139, 92, 246, .15)',
       title: 'How to use it',
-      lead: 'Three steps and you are done.',
+      tag: 'Three steps',
+      lead: 'Drop a file, choose what to extract, export.',
       body: '<ol class="intro-steps">' +
         '<li>Drop, browse or paste an HTML file.</li>' +
         '<li>Pick what to extract - or run CSS/JS only.</li>' +
         '<li>Preview, inspect assets, then download the ZIP.</li>' +
         '</ol>' +
-        '<p style="margin-top:10px;color:var(--muted);font-size:12.5px">You can replay this intro from the Documentation dialog.</p>'
+        '<p style="margin-top:12px;color:var(--muted);font-size:12.5px;text-align:center">You can replay this intro from the Documentation dialog.</p>'
     }
   ];
 
@@ -2728,20 +2830,31 @@
 
   function renderIntro() {
     var slide = INTRO_SLIDES[introIndex];
+    introOverlay.style.setProperty('--intro-accent', slide.accent);
+    introOverlay.style.setProperty('--intro-tint', slide.tint);
     introIcon.innerHTML = '<i class="fa-solid ' + slide.icon + '" aria-hidden="true"></i>';
-    introKicker.textContent = String(introIndex + 1).padStart(2, '0') + ' / ' + String(INTRO_SLIDES.length).padStart(2, '0');
+    introKicker.textContent = slide.tag;
     introTitle.textContent = slide.title;
     introLead.textContent = slide.lead;
     introBody.innerHTML = slide.body;
-    introBack.disabled = introIndex === 0;
-    introNext.innerHTML = introIndex === INTRO_SLIDES.length - 1
-      ? 'Get started <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>'
+    var final = introIndex === INTRO_SLIDES.length - 1;
+    introNext.innerHTML = final
+      ? '<i class="fa-solid fa-rocket" aria-hidden="true"></i> Get Started'
       : 'Next <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>';
+    introFooter.classList.toggle('is-final', final);
     introDots.innerHTML = '';
     for (var i = 0; i < INTRO_SLIDES.length; i++) {
-      var dot = document.createElement('span');
-      dot.className = 'intro-dot' + (i === introIndex ? ' is-active' : '');
-      introDots.appendChild(dot);
+      (function (idx) {
+        var dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'intro-dot' + (idx === introIndex ? ' is-active' : '');
+        dot.setAttribute('aria-label', 'Go to intro slide ' + (idx + 1));
+        if (idx === introIndex) dot.setAttribute('aria-current', 'step');
+        dot.addEventListener('click', function () {
+          goToIntroSlide(idx, idx < introIndex ? 'back' : 'next');
+        });
+        introDots.appendChild(dot);
+      })(i);
     }
     introSlideEl.className = 'intro-slide' + (introDir === 'back' ? ' dir-back' : '');
     introSlideEl.style.animation = 'none';
@@ -2764,9 +2877,6 @@
   introNext.addEventListener('click', function () {
     if (introIndex >= INTRO_SLIDES.length - 1) { closeIntro(true); return; }
     goToIntroSlide(introIndex + 1, 'next');
-  });
-  introBack.addEventListener('click', function () {
-    goToIntroSlide(introIndex - 1, 'back');
   });
   introSkip.addEventListener('click', function () { closeIntro(true); });
   if (!hasSeenIntro()) openIntro();
