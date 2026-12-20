@@ -490,6 +490,56 @@
     border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px;
   }
 
+  /* ============ asset inspector ============ */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+    padding: 20px; background: rgba(1, 4, 9, .55); backdrop-filter: blur(3px);
+    animation: fadeIn .18s ease both;
+  }
+  .modal-backdrop[hidden] { display: none; }
+  .modal {
+    width: min(720px, 100%); max-height: min(86vh, 760px);
+    display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.45); overflow: hidden;
+    animation: modalIn .2s cubic-bezier(.22,.68,.32,1) both;
+  }
+  .modal-head {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-head h3 {
+    margin: 0; flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 13px;
+    font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .modal-close {
+    width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px;
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+  }
+  .modal-close:hover:not(:disabled) { color: var(--ink); background: var(--surface-alt); }
+  .modal-body { padding: 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+  .modal-preview {
+    min-height: 140px; max-height: 260px; padding: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface-alt); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .modal-preview img { max-width: 100%; max-height: 240px; object-fit: contain; display: block; }
+  .modal-preview .ico { font-size: 34px; }
+  .modal-text {
+    margin: 0; padding: 12px 14px; max-height: 300px; overflow: auto;
+    background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--border);
+    border-radius: 10px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7;
+    white-space: pre-wrap; word-break: break-word; display: none;
+  }
+  .modal-meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+  .modal-actions {
+    display: flex; gap: 8px; padding: 12px 16px;
+    border-top: 1px solid var(--border); justify-content: flex-end;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+
   /* ============ progress ============ */
   .progress {
     display: none; margin-top: 14px; height: 4px; border-radius: 999px;
@@ -699,7 +749,7 @@
           <div class="drop-icon" aria-hidden="true"><i class="fa-solid fa-file-arrow-up"></i></div>
           <h3>Drop an HTML file here</h3>
           <p id="drop-hint">or <span class="browse">browse</span> to select &middot; <span class="dim">.html / .htm</span></p>
-          <input type="file" id="fileInput" accept=".html,.htm,text/html" hidden>
+          <input type="file" id="fileInput" accept=".html,.htm,text/html" multiple hidden>
         </div>
         <div class="file-meta" id="fileMeta" aria-live="polite">
           <i class="fa-regular fa-file-code" aria-hidden="true"></i>
@@ -821,7 +871,7 @@
           <span class="step">3</span> Extracted assets
           <span class="count-badge" id="assetCount">0</span>
         </h2>
-        <p class="results-sub">Click any asset to download it individually.</p>
+        <p class="results-sub">Click any asset to inspect, preview and download it.</p>
       </div>
       <div class="results-actions">
         <button id="downloadHtmlBtn" class="btn-ghost btn-sm" disabled><i class="fa-brands fa-html5" aria-hidden="true"></i> Download HTML</button>
@@ -890,6 +940,24 @@
       on Android
     </p>
   </footer>
+</div>
+
+<div class="modal-backdrop" id="assetModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assetModalTitle">
+    <div class="modal-head">
+      <h3 id="assetModalTitle">asset</h3>
+      <button id="assetModalClose" class="modal-close" type="button" aria-label="Close inspector"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-preview" id="assetModalPreview"></div>
+      <pre class="modal-text" id="assetModalText"></pre>
+      <div class="modal-meta" id="assetModalMeta"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="assetModalCopy" class="btn-ghost btn-sm" type="button" disabled><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy</button>
+      <button id="assetModalDownload" class="btn-secondary btn-sm" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> Download</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
@@ -1678,10 +1746,19 @@
   var toastStack = document.getElementById('toastStack');
   var pasteInput = document.getElementById('pasteInput');
   var pasteUseBtn = document.getElementById('pasteUseBtn');
+  var assetModal = document.getElementById('assetModal');
+  var assetModalTitle = document.getElementById('assetModalTitle');
+  var assetModalPreview = document.getElementById('assetModalPreview');
+  var assetModalText = document.getElementById('assetModalText');
+  var assetModalMeta = document.getElementById('assetModalMeta');
+  var assetModalCopy = document.getElementById('assetModalCopy');
+  var assetModalDownload = document.getElementById('assetModalDownload');
+  var assetModalClose = document.getElementById('assetModalClose');
   var previewStage = document.getElementById('previewStage');
   var deviceButtons = document.querySelectorAll('.device-btn');
 
   var selectedFile = null;
+  var selectedFiles = [];
   var lastResult = null;
 
   function setActionEnabled(on) {
@@ -1743,18 +1820,30 @@
   function showProgress() { progressBar.classList.add('show'); }
   function hideProgress() { progressBar.classList.remove('show'); }
 
-  function handleFile(file) {
-    if (!/\.html?$/i.test(file.name) && file.type !== 'text/html') {
-      setStatus('Please choose an .html or .htm file.', 'err');
+  function handleFiles(list) {
+    var incoming = Array.prototype.slice.call(list || []);
+    var htmlFiles = incoming.filter(function (f) {
+      return /\.html?$/i.test(f.name || '') || f.type === 'text/html';
+    });
+    if (!htmlFiles.length) {
+      setStatus('Please choose .html or .htm file(s).', 'err');
       return;
     }
-    selectedFile = file;
+    selectedFiles = htmlFiles;
+    selectedFile = htmlFiles[0];
     setActionEnabled(true);
-    fileNameEl.textContent = file.name;
-    fileSizeEl.textContent = fmtBytes(file.size);
+    var total = 0;
+    htmlFiles.forEach(function (f) { total += f.size || 0; });
+    fileNameEl.textContent = htmlFiles.length > 1 ? htmlFiles.length + ' HTML files' : htmlFiles[0].name;
+    fileSizeEl.textContent = fmtBytes(total);
     fileMeta.classList.add('show');
-    setStatus('Loaded ' + file.name + ' (' + fmtBytes(file.size) + ').\nChoose “Extract & rewrite” for a full package, or extract CSS/JS separately.', 'info');
-    toast('Loaded ' + file.name, 'ok');
+    if (htmlFiles.length > 1) {
+      setStatus('Loaded ' + htmlFiles.length + ' files (' + fmtBytes(total) + ').\nBatch mode: each page is extracted into its own folder (named after the file).', 'info');
+      toast('Loaded ' + htmlFiles.length + ' files', 'ok');
+    } else {
+      setStatus('Loaded ' + htmlFiles[0].name + ' (' + fmtBytes(htmlFiles[0].size) + ').\nChoose “Extract & rewrite” for a full package, or extract CSS/JS separately.', 'info');
+      toast('Loaded ' + htmlFiles[0].name, 'ok');
+    }
   }
 
   dropEl.addEventListener('click', function () { fileInput.click(); });
@@ -1771,12 +1860,13 @@
   dropEl.addEventListener('drop', function (e) {
     e.preventDefault();
     dropEl.classList.remove('dragover');
-    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) handleFile(f);
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleFiles(e.dataTransfer.files);
+    }
   });
 
   fileInput.addEventListener('change', function (e) {
-    if (e.target.files[0]) handleFile(e.target.files[0]);
+    if (e.target.files && e.target.files.length) handleFiles(e.target.files);
   });
 
   pasteUseBtn.addEventListener('click', function () {
@@ -1789,11 +1879,12 @@
       file = new Blob([text], { type: 'text/html' });
       file.name = 'pasted.html';
     }
-    handleFile(file);
+    handleFiles([file]);
   });
 
   processBtn.addEventListener('click', function () {
     if (!selectedFile) return;
+    if (selectedFiles.length > 1) { runBatch('full'); return; }
     var processLabel = processBtn.innerHTML;
     processBtn.disabled = true;
     processBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Working…';
@@ -1875,6 +1966,78 @@
     triggerDownload(new Blob([bytes], { type: mime }), rel.split('/').pop());
   }
 
+  var modalRel = null;
+
+  function recordFor(rel) {
+    if (!lastResult) return null;
+    for (var i = 0; i < lastResult.records.length; i++) {
+      if (lastResult.records[i].local === rel) return lastResult.records[i];
+    }
+    return null;
+  }
+
+  function isTextAsset(mime) {
+    var m = (mime || '').toLowerCase();
+    return m.indexOf('text/') === 0 || /javascript|json|xml|svg/.test(m);
+  }
+
+  function openAssetModal(rel) {
+    if (!lastResult) return;
+    var bytes = lastResult.files.get(rel);
+    if (!bytes) return;
+    var rec = recordFor(rel) || { mime: '', kind: 'other', size: bytes.length, original: '' };
+    var dot = rel.lastIndexOf('.');
+    var mime = rec.mime || (dot >= 0 ? mimeFromExt(rel.slice(dot).toLowerCase()) : 'application/octet-stream');
+    modalRel = rel;
+    assetModalTitle.textContent = rel;
+    assetModalMeta.textContent = (rec.kind || 'other') + ' · ' + mime + ' · ' + fmtBytes(bytes.length) +
+      (rec.original ? ' · from ' + rec.original : '');
+    assetModalPreview.innerHTML = '';
+    assetModalText.textContent = '';
+    assetModalText.style.display = 'none';
+    assetModalCopy.disabled = true;
+    if (mime.indexOf('image/') === 0) {
+      var img = document.createElement('img');
+      img.src = trackBlobUrl(URL.createObjectURL(new Blob([bytes], { type: mime })));
+      img.alt = rel;
+      assetModalPreview.appendChild(img);
+    } else if (isTextAsset(mime)) {
+      var text = TD.decode(bytes);
+      if (text.length > 20000) text = text.slice(0, 20000) + '\n… (' + (text.length - 20000) + ' more chars)';
+      assetModalText.textContent = text;
+      assetModalText.style.display = 'block';
+      assetModalCopy.disabled = false;
+      assetModalPreview.innerHTML = '<i class="fa-regular fa-file-lines ico ico-other" aria-hidden="true"></i>';
+    } else {
+      assetModalPreview.innerHTML = '<i class="fa-regular fa-file ico ico-other" aria-hidden="true"></i>';
+    }
+    assetModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    assetModalClose.focus();
+  }
+
+  function closeAssetModal() {
+    assetModal.hidden = true;
+    document.body.style.overflow = '';
+    modalRel = null;
+  }
+
+  assetModalClose.addEventListener('click', closeAssetModal);
+  assetModal.addEventListener('click', function (e) { if (e.target === assetModal) closeAssetModal(); });
+  assetModalDownload.addEventListener('click', function () { if (modalRel) downloadAsset(modalRel); });
+  assetModalCopy.addEventListener('click', function () {
+    if (!modalRel || !lastResult) return;
+    var bytes = lastResult.files.get(modalRel);
+    if (!bytes) return;
+    var text = TD.decode(bytes);
+    function done(okCopy) { toast(okCopy ? 'Copied to clipboard' : 'Copy failed', okCopy ? 'ok' : 'err'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }).catch(function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  });
+
   function getFilteredRecords() {
     if (!lastResult) return [];
     var q = (assetFilter.value || '').trim().toLowerCase();
@@ -1907,10 +2070,10 @@
       tile.className = 'tile';
       tile.style.animationDelay = Math.min(i * 22, 320) + 'ms';
       tile.tabIndex = 0;
-      tile.title = 'Download ' + rec.local + '\nSource: ' + (rec.original || '');
-      tile.addEventListener('click', function () { downloadAsset(rec.local); });
+      tile.title = 'Inspect ' + rec.local + '\nSource: ' + (rec.original || '');
+      tile.addEventListener('click', function () { openAssetModal(rec.local); });
       tile.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); downloadAsset(rec.local); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAssetModal(rec.local); }
       });
 
       var thumb = document.createElement('div');
@@ -2077,8 +2240,150 @@
     return out.join('\n');
   }
 
+  function stemOf(name) {
+    return String(name || 'page').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_') || 'page';
+  }
+
+  function readFileText(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(reader.error || new Error('Could not read ' + file.name)); };
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.readAsText(file);
+    });
+  }
+
+  // Batch mode: one page per file, each extracted into its own folder.
+  function runBatch(mode) {
+    var jobs = selectedFiles.slice();
+    if (!jobs.length) return;
+
+    var merged = new Map();
+    var allRecords = [];
+    var summaries = [];
+    var lastPreview = null;
+    var lastOriginal = null;
+    var lastRewritten = null;
+    var lastRw = null;
+
+    setActionEnabled(false);
+    showProgress();
+    setStatus('Processing ' + jobs.length + ' files…');
+    downloadBtn.disabled = true;
+    downloadHtmlBtn.disabled = true;
+    downloadCssBtn.disabled = true;
+    downloadJsBtn.disabled = true;
+    revokeAllBlobUrls();
+
+    var chain = Promise.resolve();
+    jobs.forEach(function (file) {
+      chain = chain.then(function () {
+        return readFileText(file).then(function (text) {
+          var prefix = stemOf(file.name) + '/';
+
+          if (mode === 'full') {
+            var rw = new AssetRewriter(text, {
+              extractCss: optCss.checked,
+              extractJs: optJs.checked,
+              extractSvg: optSvg.checked,
+              extractData: optData.checked,
+              hashNames: optHash.checked
+            });
+            return rw.run().then(function (out) {
+              rw.files.forEach(function (b, rel) { merged.set(prefix + rel, b); });
+              rw.records.forEach(function (rec) {
+                var copy = {};
+                for (var k in rec) copy[k] = rec[k];
+                copy.local = prefix + rec.local;
+                allRecords.push(copy);
+              });
+              summaries.push(file.name + ': ' + rw.records.length + ' asset(s)');
+              lastPreview = buildPreviewHtml(out, rw.files);
+              lastOriginal = text;
+              lastRewritten = out;
+              lastRw = rw;
+            });
+          }
+
+          var rw2 = new AssetRewriter(text, {
+            extractCss: mode === 'css',
+            extractJs: mode === 'js',
+            extractSvg: false,
+            extractData: false
+          });
+          var items = rw2.collectInline();
+          var counters = { css: 0, js: 0 };
+          var combined = [];
+          items.forEach(function (it) {
+            counters[it.kind]++;
+            var base = safeFilename(it.hint || (it.kind === 'css' ? 'style_' : 'script_') + String(counters[it.kind]).padStart(3, '0'));
+            var rel = prefix + 'assets/' + base + it.ext;
+            var n = 1;
+            while (merged.has(rel)) { rel = prefix + 'assets/' + base + '_' + n + it.ext; n++; }
+            var bytes = TE.encode(it.content);
+            merged.set(rel, bytes);
+            allRecords.push({ local: rel, mime: it.mime, size: bytes.length, original: it.label + ' (' + it.content.length + ' chars)', kind: it.kind });
+            combined.push('/* ===== ' + rel + ' ===== */\n' + it.content);
+          });
+          if (items.length) {
+            var cname = prefix + 'assets/combined.' + (mode === 'css' ? 'css' : 'js');
+            merged.set(cname, TE.encode(combined.join('\n\n')));
+            allRecords.push({ local: cname, mime: mode === 'css' ? 'text/css' : 'application/javascript', size: merged.get(cname).length, original: 'combined ' + mode.toUpperCase(), kind: mode });
+          }
+          summaries.push(file.name + ': ' + items.length + ' ' + mode.toUpperCase() + ' block(s)');
+        });
+      });
+    });
+
+    chain.then(function () {
+      lastResult = {
+        files: merged, records: allRecords,
+        html: lastRewritten || '',
+        baseRemoved: lastRw ? lastRw.baseRemoved : false,
+        cspRemoved: lastRw ? lastRw.cspRemoved : false,
+        mode: mode + '-batch'
+      };
+
+      if (lastPreview !== null) {
+        previewEl.src = trackBlobUrl(URL.createObjectURL(new Blob([lastPreview], { type: 'text/html' })));
+        previewEl.style.display = 'block';
+        previewEmpty.style.display = 'none';
+      } else {
+        previewEl.style.display = 'none';
+        previewEmpty.style.display = 'flex';
+      }
+
+      renderGallery(allRecords, merged, allRecords.length);
+      downloadBtn.disabled = merged.size === 0;
+      downloadHtmlBtn.disabled = true;
+      downloadCssBtn.disabled = allRecords.filter(function (r) { return r.kind === 'css'; }).length === 0;
+      downloadJsBtn.disabled = allRecords.filter(function (r) { return r.kind === 'js'; }).length === 0;
+      setManifest(lastResult);
+
+      if (mode === 'full' && lastOriginal !== null) {
+        var ds = renderDiff(lastOriginal, lastRewritten);
+        diffCounts.textContent = '+' + ds.added + ' −' + ds.removed;
+        diffWrap.style.display = 'block';
+      } else {
+        diffWrap.style.display = 'none';
+      }
+
+      setStatus('Batch complete (' + jobs.length + ' files).\n' + summaries.join('\n') +
+        '\nEach page lives in its own folder in the ZIP.', 'ok');
+      toast('Batch complete: ' + jobs.length + ' files', 'ok');
+      hideProgress();
+      setActionEnabled(true);
+    }).catch(function (err) {
+      log('Batch failed: ' + (err && err.stack || err), true);
+      setStatus('Batch error: ' + (err && err.message || err), 'err');
+      hideProgress();
+      setActionEnabled(true);
+    });
+  }
+
   function runExtractOnly(kind) {
     if (!selectedFile) return;
+    if (selectedFiles.length > 1) { runBatch(kind); return; }
     setActionEnabled(false);
     setStatus('Reading file…');
     showProgress();
@@ -2232,6 +2537,7 @@
 
   function resetWorkspace() {
     selectedFile = null;
+    selectedFiles = [];
     lastResult = null;
     fileInput.value = '';
     fileMeta.classList.remove('show');
@@ -2276,6 +2582,7 @@
   document.addEventListener('keydown', function (e) {
     var tag = ((e.target && e.target.tagName) || '').toLowerCase();
     var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+    if (e.key === 'Escape' && !assetModal.hidden) { e.preventDefault(); closeAssetModal(); return; }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'o' || e.key === 'O')) {
       e.preventDefault(); fileInput.click(); return;
     }
@@ -2395,9 +2702,9 @@
       });
       zip.file('manifest.txt', buildManifest(lastResult));
 
-      var base = selectedFile && selectedFile.name
-        ? selectedFile.name.replace(/\.[^.]+$/, '')
-        : 'site';
+      var base = selectedFiles.length > 1
+        ? 'batch'
+        : (selectedFile && selectedFile.name ? selectedFile.name.replace(/\.[^.]+$/, '') : 'site');
 
       zip.generateAsync({ type: 'blob' }).then(function (blob) {
         triggerDownload(blob, base + '_assets.zip');

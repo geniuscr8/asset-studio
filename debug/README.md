@@ -71,6 +71,8 @@ the shipped file and the tested code can never drift apart.
 - **Device preview sizes:** mobile (375px), tablet (768px) and desktop toggles for the preview iframe.
 - **Paste HTML input:** use pasted markup as the source file, no upload needed.
 - **Diff view:** collapsible original → rewritten line diff with change counts.
+- **Asset inspector:** click a tile to preview an asset (image or text), see its origin/size, copy text or download it.
+- **UI batch mode:** load multiple HTML files at once; each page is extracted into its own folder in the output ZIP.
 - **Progress bar & toasts:** indeterminate progress while working, and toast feedback for actions.
 - **GitHub Pro editor theme + dark/light toggle:** the UI follows the GitHub Pro palette (monospace accents, editor grid, code-block log) with a persisted theme switch, subtle motion (panel rise, staggered tiles, button shine, count pop) and multi-colored Font Awesome icons. Motion is disabled under `prefers-reduced-motion`.
 - **Escape hatch:** add `data-keep` to any `<style>`, `<script>` or `<svg>` to
