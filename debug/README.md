@@ -65,7 +65,10 @@ the shipped file and the tested code can never drift apart.
 - **Separate CSS/JS extraction:** `Extract CSS only` targets `<style>` and `<css>` blocks; `Extract JS only` targets inline `<script>` blocks (skips external `src`, JSON-LD, and `data-keep`). Each mode produces per-block files plus a `combined.css`/`combined.js`, and the kind-specific download button gives the combined file directly (or a zip/concat in full mode).
 - **Redesigned UI/UX:** clear 3-step workspace, accessible drop zone/file metadata, explicit action buttons, summary stats, empty states, and responsive layout.
 - **Asset management:** filter/search by name, filter by type (CSS/JS/images/fonts/other), per-asset download, download rewritten HTML, download CSS/JS separately, copy manifest/report, reset workspace.
-- **Options:** SVG extraction can be toggled independently of CSS/JS.
+- **Options:** SVG extraction can be toggled independently of CSS/JS; optional content-hashed filenames (`name.<hash>.ext`).
+- **Broken-reference report:** the manifest lists local references (HTML/CSS/SVG/srcset) whose target is missing from the archive.
+- **Keyboard shortcuts:** `Ctrl/⌘+O` open, `Ctrl/⌘+Enter` run, `/` focus filter, `Esc` clear filters.
+- **Device preview sizes:** mobile (375px), tablet (768px) and desktop toggles for the preview iframe.
 - **GitHub Pro editor theme + dark/light toggle:** the UI follows the GitHub Pro palette (monospace accents, editor grid, code-block log) with a persisted theme switch, subtle motion (panel rise, staggered tiles, button shine, count pop) and multi-colored Font Awesome icons. Motion is disabled under `prefers-reduced-motion`.
 - **Escape hatch:** add `data-keep` to any `<style>`, `<script>` or `<svg>` to
   leave it untouched.

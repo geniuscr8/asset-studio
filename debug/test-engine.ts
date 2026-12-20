@@ -31,6 +31,7 @@ type RewriterOptions = {
   extractJs?: boolean;
   extractSvg?: boolean;
   extractData?: boolean;
+  hashNames?: boolean;
 };
 
 type Engine = {
@@ -227,6 +228,47 @@ const TD = new TextDecoder();
   const rwOn = new E.AssetRewriter(input, { extractData: true });
   const outOn = await rwOn.run();
   ok(outOn.indexOf('data:image/gif;base64,') === -1, 'data URI extracted when extractData is true');
+})();
+
+/* ============================================================
+   hashNames option
+   ============================================================ */
+(async function testHashNames(): Promise<void> {
+  const input = '<html><head><style>.a{color:red}</style></head>' +
+    '<body><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="></body></html>';
+  const rw = new E.AssetRewriter(input, { hashNames: true });
+  await rw.run();
+  const names: string[] = [];
+  rw.files.forEach((_b, rel) => { if (rel !== 'index.html') names.push(rel); });
+  ok(names.length >= 2, 'hashNames produced assets');
+  names.forEach((n) => {
+    ok(/^assets\/[^/]+\.[0-9a-f]{8}\.[a-z0-9]+$/.test(n), 'hashed name format: ' + n);
+  });
+})();
+
+/* ============================================================
+   fuzz the data URI scanner (must never throw, ranges must be sane)
+   ============================================================ */
+(function testFuzzScanner(): void {
+  const alphabet = 'data:image/png;base64,ABCabc012+/=\'"`()<> \n%';
+  let seed = 42;
+  function rnd(): number { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed; }
+  for (let iter = 0; iter < 300; iter++) {
+    const len = rnd() % 120;
+    let str = '';
+    for (let i = 0; i < len; i++) str += alphabet[rnd() % alphabet.length];
+    const found = E.findDataUris(str, iter % 2 === 0);
+    let prevEnd = -1;
+    for (const m of found) {
+      if (!(m.start >= prevEnd && m.end >= m.start && m.end <= str.length)) {
+        ok(false, 'fuzz range invalid at iter ' + iter);
+        return;
+      }
+      prevEnd = m.end;
+      E.decodeDataUri(str.slice(m.start, m.end));
+    }
+  }
+  ok(true, 'fuzz: 300 random inputs scanned without throwing');
 })();
 
 /* ============================================================

@@ -18,7 +18,23 @@ python3 app.py --port 5174
 | `app.py` | HTTP server + JSON API (`/api/extract`, `/api/collect`, `/api/preview`, `/api/download-zip`, `/api/health`) |
 | `engine.py` | Python port of the extraction engine (data URIs, CSS/JS/SVG extraction, dedupe, manifest, preview) |
 | `static/index.html` | The web UI (GitHub Pro editor theme, dark/light toggle, animations, Font Awesome icons) |
+| `cli.py` | Command line tool (`asset-studio`) for batch extraction |
+| `pyproject.toml` | Packaging + `asset-studio` console script |
 | `tests/test_engine.py` | Python engine tests (`python3 -m unittest discover -s tests`) |
+
+## CLI
+
+```bash
+python3 cli.py page.html -o out/            # full extraction
+python3 cli.py page.html --css-only         # only <style>/<css> blocks
+python3 cli.py page.html --js-only --json   # only <script> blocks, JSON summary
+python3 cli.py a.html b.html -o dist/       # batch (one subfolder per file)
+python3 cli.py page.html --hash-names       # content-hashed asset names
+```
+
+Flags: `--no-css --no-js --no-svg --no-data --no-manifest --quiet`.
+Exit code is non-zero when an input fails. Install as a command with
+`pip install ./python_webapp` (provides `asset-studio`).
 
 ## API
 

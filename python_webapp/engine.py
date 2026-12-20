@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import posixpath
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
@@ -217,6 +218,63 @@ def collect_external_refs(html: str) -> List[str]:
         refs[m.group(1)] = True
     return list(refs.keys())
 
+TAG_REF_RE = re.compile(
+    r"""<(?:link|script|img|source|video|audio|iframe|embed|object|input|track)\b[^>]*?\b(?:src|href|poster|data)\s*=\s*["']([^"']+)["']""",
+    re.I,
+)
+CSS_URL_RE = re.compile(r"""url\(\s*["']?([^)"']+)["']?\s*\)""", re.I)
+CSS_IMPORT_RE = re.compile(r"""@import\s+(?:url\()?["']([^"')]+)["']""", re.I)
+SRCSET_RE = re.compile(r"""srcset\s*=\s*["']([^"']+)["']""", re.I)
+
+
+def _is_external_ref(ref: str) -> bool:
+    r = (ref or '').strip()
+    if not r or r.startswith(('#', 'data:', 'blob:', 'javascript:', 'mailto:', 'tel:', 'about:')):
+        return True
+    if r.startswith('//') or re.match(r'^[a-z][a-z0-9+.\-]*:', r, re.I):
+        return True
+    if '{{' in r or '${' in r or '<%' in r:
+        return True
+    return False
+
+
+def _refs_in_text(rel: str, text: str) -> List[str]:
+    ext = rel[rel.rfind('.'):].lower() if '.' in rel else ''
+    refs: List[str] = []
+    if ext in ('.html', '.htm', '.svg'):
+        refs += TAG_REF_RE.findall(text)
+        for srcset in SRCSET_RE.findall(text):
+            for part in srcset.split(','):
+                token = part.strip().split(' ')[0] if part.strip() else ''
+                if token:
+                    refs.append(token)
+    if ext in ('.html', '.htm', '.css', '.svg'):
+        refs += CSS_URL_RE.findall(text)
+        refs += CSS_IMPORT_RE.findall(text)
+    return refs
+
+
+def find_broken_refs(files: Dict[str, bytes]) -> List[str]:
+    """References in HTML/CSS/SVG that point at files missing from the archive."""
+    broken: List[str] = []
+    for rel, data in files.items():
+        ext = rel[rel.rfind('.'):].lower() if '.' in rel else ''
+        if ext not in ('.html', '.htm', '.css', '.svg'):
+            continue
+        for ref in _refs_in_text(rel, TD(data)):
+            if _is_external_ref(ref):
+                continue
+            clean = ref.split('?', 1)[0].split('#', 1)[0]
+            if not clean:
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), clean))
+            if target not in files:
+                entry = rel + ' -> ' + ref
+                if entry not in broken:
+                    broken.append(entry)
+    return broken
+
+
 def build_manifest(source_name: str, files: Dict[str, bytes], records: List[Dict[str, Any]], html: str, base_removed: bool, csp_removed: bool) -> str:
     lines: List[str] = []
     lines.append('Apple Card Asset Studio - manifest')
@@ -238,6 +296,13 @@ def build_manifest(source_name: str, files: Dict[str, bytes], records: List[Dict
         lines.append('  mime  : ' + rec['mime'])
         lines.append('  size  : ' + str(rec['size']) + ' bytes')
         lines.append('  from  : ' + rec['original'])
+        lines.append('')
+    broken = find_broken_refs(files)
+    if broken:
+        lines.append('BROKEN REFERENCES (referenced but not in archive)')
+        lines.append('=================================================')
+        for b in broken:
+            lines.append('  - ' + b)
         lines.append('')
     refs = collect_external_refs(html)
     if refs:
@@ -267,6 +332,7 @@ class AssetRewriter:
             'extractJs': o.get('extractJs', True),
             'extractSvg': o.get('extractSvg', True),
             'extractData': o.get('extractData', True),
+            'hashNames': o.get('hashNames', False),
         }
 
     def save_bytes(self, data: bytes, mime: str, hint: Optional[str]) -> str:
@@ -276,7 +342,7 @@ class AssetRewriter:
         ext = ext_from_mime(mime) or '.bin'
         base = safe_filename(hint or ('asset_' + str(self.counter).zfill(3)))
         self.counter += 1
-        filename = base + ext
+        filename = (base + '.' + h[:8] + ext) if self.opts.get('hashNames') else (base + ext)
         i = 1
         while ('assets/' + filename) in self.files:
             filename = base + '_' + str(i) + ext

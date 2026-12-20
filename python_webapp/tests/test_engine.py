@@ -56,6 +56,42 @@ class EngineTests(unittest.TestCase):
         css_text = rw.files[css['local']].decode()
         self.assertNotIn('assets/', css_text)
 
+    def test_hash_names(self):
+        rw = AssetRewriter(
+            '<style>.a{color:red}</style><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=">',
+            {'hashNames': True},
+        )
+        rw.run()
+        for rel in rw.files:
+            if rel == 'index.html':
+                continue
+            self.assertRegex(rel, r'^assets/.+\.[0-9a-f]{8}\.[a-z0-9]+$')
+
+    def test_broken_refs(self):
+        from engine import find_broken_refs
+        rw = AssetRewriter(
+            '<html><body><img src="missing.png">'
+            '<link rel="stylesheet" href="https://x.com/a.css">'
+            '<a href="page2.html">x</a></body></html>'
+        )
+        rw.run()
+        self.assertEqual(find_broken_refs(rw.files), ['index.html -> missing.png'])
+
+    def test_fuzz_scanner(self):
+        import random
+        rnd = random.Random(42)
+        alphabet = 'data:image/png;base64,ABCabc012+/=\'"`()<> \n%'
+        for _ in range(300):
+            text = ''.join(rnd.choice(alphabet) for _ in range(rnd.randint(0, 120)))
+            found = find_data_uris(text, rnd.random() < 0.5)
+            prev = -1
+            for m in found:
+                self.assertGreaterEqual(m['start'], prev)
+                self.assertGreaterEqual(m['end'], m['start'])
+                self.assertLessEqual(m['end'], len(text))
+                prev = m['end']
+                decode_data_uri(text[m['start']:m['end']])
+
     def test_collect_inline(self):
         rw = AssetRewriter('<style>.a{}</style><css>.b{}</css><script>var x=1</script><script src="x.js"></script>',
                            {'extractJs': False})

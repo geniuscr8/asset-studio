@@ -177,6 +177,48 @@ function ok(cond, label) {
 })();
 
 /* ============================================================
+   hashNames option
+   ============================================================ */
+(async function testHashNames() {
+  var input = '<html><head><style>.a{color:red}</style></head>' +
+    '<body><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="></body></html>';
+  var rw = new E.AssetRewriter(input, { hashNames: true });
+  await rw.run();
+  var names = [];
+  rw.files.forEach(function (b, rel) { if (rel !== 'index.html') names.push(rel); });
+  ok(names.length >= 2, 'hashNames produced assets');
+  names.forEach(function (n) {
+    ok(/^assets\/[^/]+\.[0-9a-f]{8}\.[a-z0-9]+$/.test(n), 'hashed name format: ' + n);
+  });
+})();
+
+/* ============================================================
+   fuzz the data URI scanner (must never throw, ranges must be sane)
+   ============================================================ */
+(function testFuzzScanner() {
+  var alphabet = 'data:image/png;base64,ABCabc012+/=\'"`()<> \n%';
+  var seed = 42;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed; }
+  for (var iter = 0; iter < 300; iter++) {
+    var len = rnd() % 120;
+    var str = '';
+    for (var i = 0; i < len; i++) str += alphabet[rnd() % alphabet.length];
+    var found = E.findDataUris(str, iter % 2 === 0);
+    var prevEnd = -1;
+    for (var j = 0; j < found.length; j++) {
+      var m = found[j];
+      if (!(m.start >= prevEnd && m.end >= m.start && m.end <= str.length)) {
+        ok(false, 'fuzz range invalid at iter ' + iter);
+        return;
+      }
+      prevEnd = m.end;
+      E.decodeDataUri(str.slice(m.start, m.end));
+    }
+  }
+  ok(true, 'fuzz: 300 random inputs scanned without throwing');
+})();
+
+/* ============================================================
    AssetRewriter end-to-end
    ============================================================ */
 (async function testRewriter() {

@@ -490,6 +490,27 @@
     border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px;
   }
 
+  /* ============ device switch ============ */
+  .device-switch {
+    display: inline-flex; gap: 3px; padding: 3px;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--surface-alt);
+  }
+  .device-btn {
+    width: 30px; height: 28px; min-height: 28px; padding: 0; border: 0;
+    border-radius: 6px; background: transparent; color: var(--muted);
+  }
+  .device-btn i { font-size: 12px; }
+  .device-btn:hover:not(:disabled) { color: var(--ink); background: var(--surface-hover); }
+  .device-btn.is-active { color: var(--blue); background: var(--surface); box-shadow: var(--shadow-sm); }
+  .preview-stage { display: flex; justify-content: center; }
+  .preview-stage iframe, .preview-stage .preview-empty {
+    transition: max-width .25s ease, width .25s ease, margin .25s ease;
+  }
+  .preview-stage.device-mobile iframe,
+  .preview-stage.device-mobile .preview-empty { max-width: 375px; width: 100%; }
+  .preview-stage.device-tablet iframe,
+  .preview-stage.device-tablet .preview-empty { max-width: 768px; width: 100%; }
+
   /* ============ footer / credit ============ */
   .site-footer {
     margin-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -650,6 +671,13 @@
             </span>
           </label>
           <label class="option">
+            <input type="checkbox" id="optHash">
+            <span class="opt-text">
+              <span class="opt-title"><i class="fa-solid fa-fingerprint ico-sm ico-data" aria-hidden="true"></i> Content-hashed names</span>
+              <span class="opt-desc">Name extracted files <code>name.&lt;hash&gt;.ext</code> for cache-friendly output.</span>
+            </span>
+          </label>
+          <label class="option">
             <input type="checkbox" id="optDebug">
             <span class="opt-text">
               <span class="opt-title"><i class="fa-solid fa-bug ico-sm ico-debug" aria-hidden="true"></i> Debug log</span>
@@ -676,6 +704,7 @@
         <div class="log" id="log" aria-label="Debug log"></div>
 
         <p class="footnote">Tip: add <code>data-keep</code> to any <code>&lt;style&gt;</code>, <code>&lt;script&gt;</code>, or <code>&lt;svg&gt;</code> to leave it untouched. Extracted scripts keep their original order; inline event handlers remain compatible.</p>
+        <p class="footnote">Shortcuts: <code>Ctrl/⌘+O</code> open file · <code>Ctrl/⌘+Enter</code> run · <code>/</code> filter · <code>Esc</code> clear filters.</p>
       </div>
     </section>
 
@@ -685,13 +714,20 @@
           <h2 class="panel-title" id="preview-title"><span class="step">2</span> Preview</h2>
           <p class="panel-sub">A sandboxed preview of the rewritten output (full rewrite only).</p>
         </div>
+        <div class="device-switch" role="group" aria-label="Preview size">
+          <button type="button" class="device-btn" data-device="mobile" aria-pressed="false" title="Mobile (375px)"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></button>
+          <button type="button" class="device-btn" data-device="tablet" aria-pressed="false" title="Tablet (768px)"><i class="fa-solid fa-tablet-screen-button" aria-hidden="true"></i></button>
+          <button type="button" class="device-btn is-active" data-device="desktop" aria-pressed="true" title="Desktop (full width)"><i class="fa-solid fa-display" aria-hidden="true"></i></button>
+        </div>
       </div>
       <div class="preview-wrap">
-        <iframe class="preview-frame" id="preview" title="Rewritten HTML preview" sandbox="allow-same-origin allow-scripts" style="display:none"></iframe>
-        <div class="preview-empty" id="previewEmpty">
-          <div class="pe-icon" aria-hidden="true"><i class="fa-solid fa-window-maximize"></i></div>
-          <p>No preview yet</p>
-          <small>Load an HTML file and run <strong>Extract &amp; rewrite</strong> to see the result here. CSS/JS-only extraction won’t change the preview.</small>
+        <div class="preview-stage device-desktop" id="previewStage">
+          <iframe class="preview-frame" id="preview" title="Rewritten HTML preview" sandbox="allow-same-origin allow-scripts" style="display:none"></iframe>
+          <div class="preview-empty" id="previewEmpty">
+            <div class="pe-icon" aria-hidden="true"><i class="fa-solid fa-window-maximize"></i></div>
+            <p>No preview yet</p>
+            <small>Load an HTML file and run <strong>Extract &amp; rewrite</strong> to see the result here. CSS/JS-only extraction won’t change the preview.</small>
+          </div>
         </div>
       </div>
     </section>
@@ -1131,7 +1167,8 @@
       extractCss: !opts || opts.extractCss !== false,
       extractJs: !opts || opts.extractJs !== false,
       extractSvg: !opts || opts.extractSvg !== false,
-      extractData: !opts || opts.extractData !== false
+      extractData: !opts || opts.extractData !== false,
+      hashNames: !!(opts && opts.hashNames)
     };
   }
 
@@ -1142,7 +1179,7 @@
       var ext = extFromMime(mime) || '.bin';
       var base = safeFilename(hint || ('asset_' + String(self.counter).padStart(3, '0')));
       self.counter++;
-      var filename = base + ext;
+      var filename = self.opts.hashNames ? (base + '.' + hash.slice(0, 8) + ext) : (base + ext);
       var i = 1;
       while (self.files.has('assets/' + filename)) {
         filename = base + '_' + i + ext;
@@ -1510,6 +1547,7 @@
   var optJs = document.getElementById('optJs');
   var optSvg = document.getElementById('optSvg');
   var optData = document.getElementById('optData');
+  var optHash = document.getElementById('optHash');
   var themeToggle = document.getElementById('themeToggle');
 
   function applyTheme(theme, persist) {
@@ -1543,6 +1581,8 @@
   var resetBtn = document.getElementById('resetBtn');
   var manifestWrap = document.getElementById('manifestWrap');
   var manifestPreview = document.getElementById('manifestPreview');
+  var previewStage = document.getElementById('previewStage');
+  var deviceButtons = document.querySelectorAll('.device-btn');
 
   var selectedFile = null;
   var lastResult = null;
@@ -1639,7 +1679,8 @@
         extractCss: optCss.checked,
         extractJs: optJs.checked,
         extractSvg: optSvg.checked,
-        extractData: optData.checked
+        extractData: optData.checked,
+        hashNames: optHash.checked
       });
 
       rewriter.run().then(function (rewritten) {
@@ -1792,6 +1833,69 @@
     return Object.keys(refs);
   }
 
+  function normalizeRelPath(p) {
+    var parts = p.split('/');
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (!part || part === '.') continue;
+      if (part === '..') { if (out.length) out.pop(); continue; }
+      out.push(part);
+    }
+    return out.join('/');
+  }
+
+  function isExternalRef(ref) {
+    var r = (ref || '').trim();
+    if (!r || /^(#|data:|blob:|javascript:|mailto:|tel:|about:)/i.test(r)) return true;
+    if (r.indexOf('//') === 0 || /^[a-z][a-z0-9+.\-]*:/i.test(r)) return true;
+    if (r.indexOf('{{') >= 0 || r.indexOf('${') >= 0 || r.indexOf('<%') >= 0) return true;
+    return false;
+  }
+
+  function extractRefs(rel, text) {
+    var dot = rel.lastIndexOf('.');
+    var ext = dot >= 0 ? rel.slice(dot).toLowerCase() : '';
+    var refs = [];
+    var m;
+    if (ext === '.html' || ext === '.htm' || ext === '.svg') {
+      var tagRe = /<(?:link|script|img|source|video|audio|iframe|embed|object|input|track)\b[^>]*?\b(?:src|href|poster|data)\s*=\s*["']([^"']+)["']/gi;
+      while ((m = tagRe.exec(text)) !== null) refs.push(m[1]);
+      var srcsetRe = /srcset\s*=\s*["']([^"']+)["']/gi;
+      while ((m = srcsetRe.exec(text)) !== null) {
+        m[1].split(',').forEach(function (part) {
+          var token = part.trim().split(/\s+/)[0];
+          if (token) refs.push(token);
+        });
+      }
+    }
+    if (ext === '.html' || ext === '.htm' || ext === '.css' || ext === '.svg') {
+      var urlRe = /url\(\s*["']?([^)"']+)["']?\s*\)/gi;
+      while ((m = urlRe.exec(text)) !== null) refs.push(m[1]);
+      var impRe = /@import\s+(?:url\()?["']([^"')]+)["']/gi;
+      while ((m = impRe.exec(text)) !== null) refs.push(m[1]);
+    }
+    return refs;
+  }
+
+  function findBrokenRefs(files) {
+    var broken = [];
+    files.forEach(function (bytes, rel) {
+      var text = TD.decode(bytes);
+      extractRefs(rel, text).forEach(function (ref) {
+        if (isExternalRef(ref)) return;
+        var clean = ref.split('?')[0].split('#')[0];
+        if (!clean) return;
+        var slash = rel.lastIndexOf('/');
+        var dir = slash < 0 ? '' : rel.slice(0, slash);
+        var target = normalizeRelPath(dir ? dir + '/' + clean : clean);
+        var entry = rel + ' -> ' + ref;
+        if (!files.has(target) && broken.indexOf(entry) < 0) broken.push(entry);
+      });
+    });
+    return broken;
+  }
+
   function buildManifest(result) {
     var out = [];
     out.push('Apple Card Asset Studio - manifest');
@@ -1817,6 +1921,13 @@
       out.push('  mime  : ' + rec.mime);
       out.push('  size  : ' + rec.size + ' bytes');
       out.push('  from  : ' + rec.original);
+      out.push('');
+    }
+    var broken = findBrokenRefs(result.files);
+    if (broken.length) {
+      out.push('BROKEN REFERENCES (referenced but not in archive)');
+      out.push('=================================================');
+      for (var bi = 0; bi < broken.length; bi++) out.push('  - ' + broken[bi]);
       out.push('');
     }
     var ext = collectExternalRefs(result.html);
@@ -1941,6 +2052,38 @@
   assetFilter.addEventListener('input', refreshGallery);
   kindFilter.addEventListener('change', refreshGallery);
   resetBtn.addEventListener('click', resetWorkspace);
+
+  deviceButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var device = btn.getAttribute('data-device');
+      previewStage.className = 'preview-stage device-' + device;
+      deviceButtons.forEach(function (b) {
+        var active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = ((e.target && e.target.tagName) || '').toLowerCase();
+    var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'o' || e.key === 'O')) {
+      e.preventDefault(); fileInput.click(); return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (!processBtn.disabled) processBtn.click();
+      return;
+    }
+    if (typing) return;
+    if (e.key === '/') { e.preventDefault(); assetFilter.focus(); return; }
+    if (e.key === 'Escape') {
+      assetFilter.value = '';
+      kindFilter.value = 'all';
+      refreshGallery();
+    }
+  });
 
   downloadHtmlBtn.addEventListener('click', function () {
     if (!lastResult) return;
