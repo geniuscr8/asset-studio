@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https:">
+<base href="https://example.com/demo/">
+<title>Airavat Demo Card</title>
+<link rel="stylesheet" href="https://example.com/theme.css">
+<style>
+  body { font-family: system-ui, sans-serif; background: #0b1020; color: #fff; padding: 24px; }
+  .card {
+    width: 320px; margin: 24px auto; padding: 22px; border-radius: 18px;
+    background: linear-gradient(135deg, #0071e3, #34c759);
+    box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  }
+  .sparkle {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='6' cy='6' r='5' fill='%2334c759'/%3E%3C/svg%3E");
+    background-repeat: repeat; width: 48px; height: 12px;
+  }
+  .pixel { background: url(data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=) repeat; width: 32px; height: 4px; }
+  .kept-note { font-size: 12px; opacity: .8; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h2>Airavat Pro</h2>
+    <p class="kept-note">Everything here is generated locally.</p>
+    <img id="hero-pixel" alt="hero"
+         src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
+    <svg id="logo" aria-label="Airavat logo" width="40" height="40" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="18" fill="#fff" opacity=".9"/>
+      <text x="20" y="26" text-anchor="middle" fill="#0071e3" font-size="16">A</text>
+    </svg>
+    <div class="sparkle"></div>
+    <div class="pixel"></div>
+  </div>
+
+  <script>
+    // This inline SVG lives inside a JS string: it must survive extraction untouched.
+    var badgeMarkup = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/></svg>';
+    // A data URI inside JS:
+    var dot = 'data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=';
+    // Minified object literals must NOT be mistaken for data URIs: {data:foo,bar:baz}
+    document.querySelector('#logo').addEventListener('click', function () {
+      this.style.opacity = this.style.opacity === '0.5' ? '1' : '0.5';
+    });
+  </script>
+</body>
+</html>
