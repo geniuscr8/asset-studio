@@ -69,6 +69,9 @@ the shipped file and the tested code can never drift apart.
 - **Broken-reference report:** the manifest lists local references (HTML/CSS/SVG/srcset) whose target is missing from the archive.
 - **Keyboard shortcuts:** `Ctrl/⌘+O` open, `Ctrl/⌘+Enter` run, `/` focus filter, `Esc` clear filters.
 - **Device preview sizes:** mobile (375px), tablet (768px) and desktop toggles for the preview iframe.
+- **Paste HTML input:** use pasted markup as the source file, no upload needed.
+- **Diff view:** collapsible original → rewritten line diff with change counts.
+- **Progress bar & toasts:** indeterminate progress while working, and toast feedback for actions.
 - **GitHub Pro editor theme + dark/light toggle:** the UI follows the GitHub Pro palette (monospace accents, editor grid, code-block log) with a persisted theme switch, subtle motion (panel rise, staggered tiles, button shine, count pop) and multi-colored Font Awesome icons. Motion is disabled under `prefers-reduced-motion`.
 - **Escape hatch:** add `data-keep` to any `<style>`, `<script>` or `<svg>` to
   leave it untouched.
