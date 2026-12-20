@@ -958,6 +958,96 @@
     background-clip: border-box;
     color: var(--blue);
   }
+  /* ============================================================
+     Intro & documentation
+     ============================================================ */
+  .intro-backdrop {
+    position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+    padding: 20px; background: rgba(1, 4, 9, .65); backdrop-filter: blur(4px);
+    animation: fadeIn .25s ease both;
+  }
+  .intro-backdrop[hidden] { display: none; }
+  .intro-card {
+    position: relative; width: min(560px, 100%);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+    padding: 26px 26px 20px;
+    animation: modalIn .28s cubic-bezier(.22,.68,.32,1) both;
+  }
+  .intro-skip {
+    position: absolute; top: 14px; right: 14px;
+    min-height: 30px; padding: 0 10px; border-radius: 8px;
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .intro-skip:hover:not(:disabled) { color: var(--ink); background: var(--surface-alt); }
+  .intro-slide { animation: introSlideIn .3s ease both; }
+  @keyframes introSlideIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+  .intro-icon {
+    width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center;
+    font-size: 24px; color: #fff; background: var(--cta);
+    box-shadow: 0 10px 24px rgba(234, 88, 12, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
+    margin-bottom: 16px;
+  }
+  .intro-card h2 { margin: 0; font-family: var(--font-mono); font-size: 20px; letter-spacing: -0.01em; }
+  .intro-lead { color: var(--muted); margin: 6px 0 14px; font-size: 14px; }
+  .intro-body { min-height: 148px; font-size: 13.5px; line-height: 1.65; color: var(--ink); }
+  .intro-body p { margin: 0 0 10px; }
+  .intro-body code {
+    font-family: var(--font-mono); font-size: 11px; background: var(--surface-alt);
+    border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px;
+  }
+  .intro-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .intro-list li { display: flex; gap: 10px; align-items: flex-start; }
+  .intro-list i { margin-top: 3px; font-size: 13px; }
+  .intro-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .intro-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);
+  }
+  .intro-dots { display: flex; gap: 6px; }
+  .intro-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong);
+    transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+  }
+  .intro-dot.is-active { background: var(--blue); transform: scale(1.25); box-shadow: 0 0 8px var(--blue); }
+  .intro-nav { display: flex; gap: 8px; }
+
+  .docs-modal { width: min(760px, 100%); }
+  .docs-head-title { display: flex; align-items: center; gap: 8px; }
+  .docs-head-title i { color: var(--blue); }
+  .docs-tabs {
+    display: flex; gap: 4px; padding: 10px 16px 0; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .docs-tab {
+    min-height: 34px; padding: 0 12px; font-size: 12.5px; border-radius: 8px 8px 0 0;
+    background: transparent; color: var(--muted); border: 1px solid transparent; border-bottom: none;
+  }
+  .docs-tab:hover:not(:disabled) { color: var(--ink); background: var(--surface-alt); }
+  .docs-tab.is-active {
+    color: var(--blue); background: var(--surface-alt); border-color: var(--border);
+    position: relative; top: 1px;
+  }
+  .docs-body { max-height: 62vh; font-size: 13.5px; line-height: 1.7; }
+  .docs-body h4 { margin: 16px 0 6px; font-family: var(--font-mono); font-size: 13px; }
+  .docs-body h4:first-child { margin-top: 0; }
+  .docs-body p { margin: 0 0 10px; }
+  .docs-body ul, .docs-body ol { margin: 0 0 10px; padding-left: 20px; }
+  .docs-body li { margin-bottom: 4px; }
+  .docs-body code {
+    font-family: var(--font-mono); font-size: 11px; background: var(--surface-alt);
+    border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px;
+  }
+  .docs-body .btn-ghost { margin-top: 6px; }
+  .docs-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .docs-table th, .docs-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  .docs-table th { color: var(--muted); font-weight: 600; }
+  kbd {
+    font-family: var(--font-mono); font-size: 10.5px; padding: 2px 6px; border-radius: 5px;
+    border: 1px solid var(--border-strong); border-bottom-width: 2px;
+    background: var(--surface-alt); color: var(--ink);
+  }
 </style>
 </head>
 <body>
@@ -976,6 +1066,9 @@
       <span class="pill"><i class="fa-solid fa-file-zipper pill-ico" aria-hidden="true"></i>ZIP export</span>
       <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch theme">
         <i class="fa-solid fa-sun" aria-hidden="true"></i>
+      </button>
+      <button id="docsBtn" class="theme-toggle" type="button" aria-label="Open documentation" title="Documentation">
+        <i class="fa-solid fa-book-open" aria-hidden="true"></i>
       </button>
     </div>
   </header>
@@ -1205,6 +1298,41 @@
     <div class="modal-actions">
       <button id="assetModalCopy" class="btn-ghost btn-sm" type="button" disabled><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy</button>
       <button id="assetModalDownload" class="btn-secondary btn-sm" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> Download</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="docsModal" hidden>
+  <div class="modal docs-modal" role="dialog" aria-modal="true" aria-labelledby="docsTitle">
+    <div class="modal-head">
+      <h3 id="docsTitle" class="docs-head-title"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Documentation</h3>
+      <button id="docsClose" class="modal-close" type="button" aria-label="Close documentation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <div class="docs-tabs" role="tablist" id="docsTabs" aria-label="Documentation sections">
+      <button class="docs-tab is-active" data-doc="overview" role="tab" aria-selected="true" type="button">Overview</button>
+      <button class="docs-tab" data-doc="usage" role="tab" aria-selected="false" type="button">How to use</button>
+      <button class="docs-tab" data-doc="shortcuts" role="tab" aria-selected="false" type="button">Shortcuts</button>
+      <button class="docs-tab" data-doc="tips" role="tab" aria-selected="false" type="button">Tips &amp; limits</button>
+    </div>
+    <div class="modal-body docs-body" id="docsBody" role="tabpanel"></div>
+  </div>
+</div>
+
+<div class="intro-backdrop" id="introOverlay" hidden>
+  <div class="intro-card" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <button class="intro-skip" id="introSkip" type="button">Skip</button>
+    <div class="intro-slide" id="introSlide">
+      <div class="intro-icon" id="introIcon" aria-hidden="true"><i class="fa-solid fa-cubes"></i></div>
+      <h2 id="introTitle">Welcome</h2>
+      <p class="intro-lead" id="introLead"></p>
+      <div class="intro-body" id="introBody"></div>
+    </div>
+    <div class="intro-footer">
+      <div class="intro-dots" id="introDots" aria-hidden="true"></div>
+      <div class="intro-nav">
+        <button id="introBack" class="btn-ghost btn-sm" type="button">Back</button>
+        <button id="introNext" class="btn-primary btn-sm" type="button">Next</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2054,6 +2182,21 @@
   var assetModalClose = document.getElementById('assetModalClose');
   var restoreBtn = document.getElementById('restoreBtn');
   var restoreName = document.getElementById('restoreName');
+  var docsBtn = document.getElementById('docsBtn');
+  var docsModal = document.getElementById('docsModal');
+  var docsClose = document.getElementById('docsClose');
+  var docsBody = document.getElementById('docsBody');
+  var docsTabs = document.getElementById('docsTabs');
+  var introOverlay = document.getElementById('introOverlay');
+  var introSlideEl = document.getElementById('introSlide');
+  var introIcon = document.getElementById('introIcon');
+  var introTitle = document.getElementById('introTitle');
+  var introLead = document.getElementById('introLead');
+  var introBody = document.getElementById('introBody');
+  var introDots = document.getElementById('introDots');
+  var introBack = document.getElementById('introBack');
+  var introNext = document.getElementById('introNext');
+  var introSkip = document.getElementById('introSkip');
   var previewStage = document.getElementById('previewStage');
   var deviceButtons = document.querySelectorAll('.device-btn');
 
@@ -2253,6 +2396,172 @@
     });
   }
 
+  /* ---------- first-run intro ---------- */
+  var INTRO_KEY = 'as-intro-done';
+  var introIndex = 0;
+  var INTRO_SLIDES = [
+    {
+      icon: 'fa-cubes',
+      title: 'Welcome to Asset Studio',
+      lead: 'Turn any HTML page into a clean, portable site package.',
+      body: '<p>Asset Studio pulls the CSS, JavaScript, SVG and <code>data:</code> URIs out of an HTML file and rewrites the references for you.</p>' +
+            '<p>Everything runs <strong>100% on your device</strong> - nothing is uploaded anywhere.</p>'
+    },
+    {
+      icon: 'fa-wand-magic-sparkles',
+      title: 'What it can do',
+      lead: 'A complete asset pipeline in your browser.',
+      body: '<ul class="intro-list">' +
+        '<li><i class="fa-brands fa-css3-alt ico-css" aria-hidden="true"></i><span><strong>Extract CSS &amp; JS</strong> - inline <code>&lt;style&gt;</code> and <code>&lt;script&gt;</code> blocks become real files.</span></li>' +
+        '<li><i class="fa-solid fa-shapes ico-img" aria-hidden="true"></i><span><strong>Data URIs &amp; SVG</strong> - embedded images, fonts and inline icons are split out.</span></li>' +
+        '<li><i class="fa-solid fa-eye ico-js" aria-hidden="true"></i><span><strong>Live preview</strong> - resize it and check the result before exporting.</span></li>' +
+        '<li><i class="fa-solid fa-file-zipper ico-font" aria-hidden="true"></i><span><strong>ZIP export</strong> - download the whole site, or single assets.</span></li>' +
+        '</ul>'
+    },
+    {
+      icon: 'fa-list-check',
+      title: 'How to use it',
+      lead: 'Three steps and you are done.',
+      body: '<ol class="intro-steps">' +
+        '<li>Drop, browse or paste an HTML file.</li>' +
+        '<li>Pick what to extract - or run CSS/JS only.</li>' +
+        '<li>Preview, inspect assets, then download the ZIP.</li>' +
+        '</ol>' +
+        '<p style="margin-top:10px;color:var(--muted);font-size:12.5px">You can replay this intro from the Documentation dialog.</p>'
+    }
+  ];
+
+  function hasSeenIntro() {
+    try { return localStorage.getItem(INTRO_KEY) === '1'; } catch (e) { return true; }
+  }
+  function markIntroSeen() {
+    try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+  }
+  function renderIntro() {
+    var slide = INTRO_SLIDES[introIndex];
+    introIcon.innerHTML = '<i class="fa-solid ' + slide.icon + '" aria-hidden="true"></i>';
+    introTitle.textContent = slide.title;
+    introLead.textContent = slide.lead;
+    introBody.innerHTML = slide.body;
+    introBack.disabled = introIndex === 0;
+    introNext.innerHTML = introIndex === INTRO_SLIDES.length - 1
+      ? 'Get started <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>'
+      : 'Next <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>';
+    introDots.innerHTML = '';
+    for (var i = 0; i < INTRO_SLIDES.length; i++) {
+      var dot = document.createElement('span');
+      dot.className = 'intro-dot' + (i === introIndex ? ' is-active' : '');
+      introDots.appendChild(dot);
+    }
+    introSlideEl.style.animation = 'none';
+    void introSlideEl.offsetWidth;
+    introSlideEl.style.animation = '';
+  }
+  function openIntro() {
+    introIndex = 0;
+    introOverlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    renderIntro();
+    introNext.focus();
+  }
+  function closeIntro(markSeen) {
+    if (markSeen) markIntroSeen();
+    introOverlay.hidden = true;
+    document.body.style.overflow = '';
+  }
+  introNext.addEventListener('click', function () {
+    if (introIndex >= INTRO_SLIDES.length - 1) { closeIntro(true); return; }
+    introIndex++;
+    renderIntro();
+  });
+  introBack.addEventListener('click', function () {
+    if (introIndex > 0) { introIndex--; renderIntro(); }
+  });
+  introSkip.addEventListener('click', function () { closeIntro(true); });
+  if (!hasSeenIntro()) openIntro();
+
+  /* ---------- documentation ---------- */
+  var DOCS = {
+    overview: '<h4>What is Asset Studio?</h4>' +
+      '<p>Asset Studio takes an HTML file and splits its embedded assets into real files: inline CSS and JavaScript, inline SVG, and <code>data:</code> URIs (images, fonts, …) from HTML, CSS and JS. References are rewritten to point at the new files, so you get a ready-to-ship folder or ZIP.</p>' +
+      '<h4>Your data stays with you</h4>' +
+      '<p>Everything runs locally - nothing is uploaded. The Android app works fully offline.</p>' +
+      '<h4>What you get</h4>' +
+      '<ul>' +
+      '<li><code>index.html</code> - the rewritten page (with <code>&lt;base&gt;</code> and CSP meta removed)</li>' +
+      '<li><code>assets/…</code> - extracted CSS, JS, SVG, images, fonts and data URIs</li>' +
+      '<li><code>manifest.txt</code> - file list, audit, broken references and external links</li>' +
+      '</ul>' +
+      '<button id="replayIntroBtn" class="btn-ghost btn-sm" type="button"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Replay intro</button>',
+
+    usage: '<h4>1. Load an HTML file</h4>' +
+      '<p>Drop it on the upload area, click to browse, or paste the source under “or paste HTML”. Several files are processed as a batch (one folder per page).</p>' +
+      '<h4>2. Choose what to extract</h4>' +
+      '<ul>' +
+      '<li><strong>CSS</strong> - <code>&lt;style&gt;</code> and <code>&lt;css&gt;</code> blocks become <code>.css</code></li>' +
+      '<li><strong>JavaScript</strong> - inline <code>&lt;script&gt;</code> blocks become <code>.js</code></li>' +
+      '<li><strong>Inline SVG</strong> - <code>&lt;svg&gt;</code> becomes <code>.svg</code> (replaced by <code>&lt;img&gt;</code>)</li>' +
+      '<li><strong>Data URIs</strong> - embedded <code>data:</code> assets are split out</li>' +
+      '</ul>' +
+      '<h4>3. Run</h4>' +
+      '<p><strong>Extract &amp; rewrite</strong> does everything and updates the preview. <strong>Extract CSS only</strong> / <strong>Extract JS only</strong> just collect those blocks (plus a combined file).</p>' +
+      '<h4>4. Preview and inspect</h4>' +
+      '<p>Use the device buttons to resize the preview. Click any asset tile to inspect it - preview image or text, copy the content, or download it.</p>' +
+      '<h4>5. Export</h4>' +
+      '<p>Download the ZIP, the rewritten HTML, all CSS or all JS with the buttons above the gallery.</p>',
+
+    shortcuts: '<h4>Keyboard shortcuts</h4>' +
+      '<table class="docs-table"><tr><th>Shortcut</th><th>Action</th></tr>' +
+      '<tr><td><kbd>Ctrl/⌘</kbd> + <kbd>O</kbd></td><td>Open a file</td></tr>' +
+      '<tr><td><kbd>Ctrl/⌘</kbd> + <kbd>Enter</kbd></td><td>Run extract &amp; rewrite</td></tr>' +
+      '<tr><td><kbd>/</kbd></td><td>Focus the asset filter</td></tr>' +
+      '<tr><td><kbd>Esc</kbd></td><td>Close dialogs / clear filters</td></tr>' +
+      '<tr><td><kbd>Enter</kbd></td><td>Open the focused asset tile</td></tr>' +
+      '</table>',
+
+    tips: '<h4>Keep something inline</h4>' +
+      '<p>Add <code>data-keep</code> to any <code>&lt;style&gt;</code>, <code>&lt;script&gt;</code> or <code>&lt;svg&gt;</code> tag and it is left untouched.</p>' +
+      '<h4>Batch mode</h4>' +
+      '<p>Select several HTML files at once - every page is processed into its own folder inside the ZIP.</p>' +
+      '<h4>Remembered settings</h4>' +
+      '<p>Your options, theme and last input are stored locally and can be restored.</p>' +
+      '<h4>Good to know</h4>' +
+      '<ul>' +
+      '<li>External <code>http(s)</code> assets are <em>not</em> downloaded - they are listed in the manifest.</li>' +
+      '<li>The preview runs the page’s scripts in a sandboxed frame - only preview HTML you trust.</li>' +
+      '<li>Parsing is regex-based, so a literal <code>&lt;/script&gt;</code> inside a JS string can end a script early.</li>' +
+      '</ul>'
+  };
+
+  function showDoc(key) {
+    docsBody.innerHTML = DOCS[key] || DOCS.overview;
+    Array.prototype.forEach.call(docsTabs.querySelectorAll('.docs-tab'), function (tab) {
+      var active = tab.getAttribute('data-doc') === key;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    var replay = docsBody.querySelector('#replayIntroBtn');
+    if (replay) replay.addEventListener('click', function () { closeDocs(); openIntro(); });
+  }
+  function openDocs(key) {
+    docsModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    showDoc(key || 'overview');
+    docsClose.focus();
+  }
+  function closeDocs() {
+    docsModal.hidden = true;
+    document.body.style.overflow = '';
+  }
+  docsBtn.addEventListener('click', function () { openDocs('overview'); });
+  docsClose.addEventListener('click', closeDocs);
+  docsModal.addEventListener('click', function (e) { if (e.target === docsModal) closeDocs(); });
+  docsTabs.addEventListener('click', function (e) {
+    var tab = e.target.closest('.docs-tab');
+    if (tab) showDoc(tab.getAttribute('data-doc'));
+  });
+  showDoc('overview');
+
   processBtn.addEventListener('click', function () {
     if (!selectedFile) return;
     if (selectedFiles.length > 1) { runBatch('full'); return; }
@@ -2395,9 +2704,10 @@
   }
 
   assetModalClose.addEventListener('click', closeAssetModal);
-  assetModal.addEventListener('keydown', function (e) {
+
+  function trapFocus(container, e) {
     if (e.key !== 'Tab') return;
-    var focusables = assetModal.querySelectorAll(
+    var focusables = container.querySelectorAll(
       'button:not(:disabled), [href], input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])'
     );
     if (!focusables.length) return;
@@ -2408,7 +2718,10 @@
     } else if (!e.shiftKey && document.activeElement === last) {
       e.preventDefault(); first.focus();
     }
-  });
+  }
+  assetModal.addEventListener('keydown', function (e) { trapFocus(assetModal, e); });
+  docsModal.addEventListener('keydown', function (e) { trapFocus(docsModal, e); });
+  introOverlay.addEventListener('keydown', function (e) { trapFocus(introOverlay, e); });
   assetModal.addEventListener('click', function (e) { if (e.target === assetModal) closeAssetModal(); });
   assetModalDownload.addEventListener('click', function () { if (modalRel) downloadAsset(modalRel); });
   assetModalCopy.addEventListener('click', function () {
@@ -2986,7 +3299,11 @@
   document.addEventListener('keydown', function (e) {
     var tag = ((e.target && e.target.tagName) || '').toLowerCase();
     var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
-    if (e.key === 'Escape' && !assetModal.hidden) { e.preventDefault(); closeAssetModal(); return; }
+    if (e.key === 'Escape') {
+      if (!docsModal.hidden) { e.preventDefault(); closeDocs(); return; }
+      if (!introOverlay.hidden) { e.preventDefault(); closeIntro(true); return; }
+      if (!assetModal.hidden) { e.preventDefault(); closeAssetModal(); return; }
+    }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'o' || e.key === 'O')) {
       e.preventDefault(); fileInput.click(); return;
     }
