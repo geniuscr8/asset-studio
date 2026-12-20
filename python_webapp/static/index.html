@@ -1183,9 +1183,67 @@
     .intro-nav { width: 100%; }
     .intro-nav button { flex: 1; }
   }
+  /* ============================================================
+     Progress, transitions and pro touches
+     ============================================================ */
+  .global-progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 90;
+    background: transparent; pointer-events: none;
+  }
+  .global-progress[hidden] { display: none; }
+  .global-progress-fill {
+    height: 100%; width: 0%;
+    background: var(--blue);
+    box-shadow: 0 0 12px var(--blue), 0 0 4px var(--blue);
+    transition: width .18s ease, opacity .3s ease;
+  }
+  .global-progress.done .global-progress-fill { opacity: 0; }
+
+  .progress { height: 6px; }
+  .progress-inner {
+    width: 0%;
+    animation: none !important;
+    background: var(--blue);
+    box-shadow: 0 0 12px var(--blue);
+    transition: width .18s ease;
+  }
+  .progress-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 6px; font-family: var(--font-mono); font-size: 10.5px;
+    color: var(--muted-2);
+  }
+  .progress-meta[hidden] { display: none; }
+  .progress-meta #progressPct { color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .status-ico { margin-right: 2px; }
+  .status.ok .status-ico { color: var(--on-green); }
+  .status.err .status-ico { color: var(--on-red); }
+  .status.info .status-ico { color: var(--blue); }
+
+  @media (min-width: 900px) {
+    .results-head {
+      position: sticky; top: 0; z-index: 6;
+      background: var(--surface);
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+  }
+
+  /* intro slide transitions (direction aware) */
+  .intro-slide.is-leaving { animation: intro3DOut .16s ease both; }
+  .intro-slide.dir-back { animation-name: intro3DBack; }
+  @keyframes intro3DOut {
+    to { opacity: 0; transform: translateY(-14px) rotateX(-8deg); }
+  }
+  @keyframes intro3DBack {
+    from { opacity: 0; transform: translateX(-26px) rotateY(8deg) translateZ(-40px); }
+    to { opacity: 1; transform: none; }
+  }
 </style>
 </head>
 <body>
+<div class="global-progress" id="globalProgress" hidden aria-hidden="true">
+  <div class="global-progress-fill" id="globalProgressFill"></div>
+</div>
 <div class="shell">
   <header class="topbar">
     <div class="brand">
@@ -1304,8 +1362,12 @@
           </div>
         </div>
 
-        <div class="progress" id="progressBar" role="progressbar" aria-label="Processing" aria-valuetext="Processing">
-          <div class="progress-inner"></div>
+        <div class="progress" id="progressBar" role="progressbar" aria-label="Processing" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Processing">
+          <div class="progress-inner" id="progressInner"></div>
+        </div>
+        <div class="progress-meta" id="progressMeta" hidden>
+          <span id="progressLabel">Working…</span>
+          <span id="progressPct">0%</span>
         </div>
 
         <div class="status info" id="status" role="status" aria-live="polite"></div>
@@ -1869,6 +1931,7 @@
     this.counter = 0;
     this.baseRemoved = false;
     this.cspRemoved = false;
+    this.onProgress = (opts && typeof opts.onProgress === 'function') ? opts.onProgress : null;
     this.opts = {
       extractCss: !opts || opts.extractCss !== false,
       extractJs: !opts || opts.extractJs !== false,
@@ -1879,6 +1942,13 @@
   }
 
   AssetRewriter.plugins = [];
+
+  AssetRewriter.prototype.report = function (frac, label) {
+    if (!this.onProgress) return Promise.resolve();
+    try { this.onProgress(Math.max(0, Math.min(1, frac)), label || ''); } catch (e) {}
+    // yield one macrotask so the browser can paint the progress before the next stage
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+  };
 
   AssetRewriter.prototype.applyPlugins = function (text, phase) {
     var plugins = AssetRewriter.plugins || [];
@@ -2166,40 +2236,44 @@
   AssetRewriter.prototype.run = function () {
     var self = this;
     log('Starting rewrite pipeline');
-    return this.extractInlineScripts(this.htmlText)
+    return this.report(0.03, 'Starting')
+      .then(function () { return self.extractInlineScripts(self.htmlText); })
       .then(function (out) {
         log('inline scripts extracted');
-        return self.extractInlineStyles(out);
+        return self.report(0.15, 'Scripts extracted').then(function () { return self.extractInlineStyles(out); });
       })
       .then(function (out) {
         log('inline styles extracted');
-        return self.rewriteInlineSvgs(out);
+        return self.report(0.3, 'Styles extracted').then(function () { return self.rewriteInlineSvgs(out); });
       })
       .then(function (out) {
         log('inline SVG extracted');
-        return self.rewriteDataUris(out, 'index.html', true);
+        return self.report(0.4, 'SVG extracted').then(function () { return self.rewriteDataUris(out, 'index.html', true); });
       })
       .then(function (out) {
         log('data URIs in HTML done - ' + self.records.length + ' assets so far');
-        // process extracted text assets too (new ones may appear while rewriting)
-        var processed = {};
-        function step() {
-          var rel = null;
-          for (var i = 0; i < self.textAssets.length; i++) {
-            if (!processed[self.textAssets[i]]) { rel = self.textAssets[i]; break; }
+        return self.report(0.62, 'Data URIs in HTML').then(function () {
+          var processed = {};
+          function step() {
+            var rel = null;
+            for (var i = 0; i < self.textAssets.length; i++) {
+              if (!processed[self.textAssets[i]]) { rel = self.textAssets[i]; break; }
+            }
+            if (!rel) return Promise.resolve();
+            processed[rel] = true;
+            var bytes = self.files.get(rel);
+            if (!bytes) return step();
+            var content = TD.decode(bytes);
+            return self.rewriteDataUris(content, rel, false).then(function (rewritten) {
+              rewritten = self.applyPlugins(rewritten, 'asset');
+              if (rewritten !== content) self.files.set(rel, TE.encode(rewritten));
+              var doneCount = Object.keys(processed).length;
+              return self.report(0.62 + 0.3 * (doneCount / Math.max(1, self.textAssets.length)), 'Processing assets')
+                .then(step);
+            });
           }
-          if (!rel) return Promise.resolve();
-          processed[rel] = true;
-          var bytes = self.files.get(rel);
-          if (!bytes) return step();
-          var content = TD.decode(bytes);
-          return self.rewriteDataUris(content, rel, false).then(function (rewritten) {
-            rewritten = self.applyPlugins(rewritten, 'asset');
-            if (rewritten !== content) self.files.set(rel, TE.encode(rewritten));
-            return step();
-          });
-        }
-        return step().then(function () { return out; });
+          return step().then(function () { return out; });
+        });
       })
       .then(function (out) {
         out = self.removeBase(out);
@@ -2208,6 +2282,7 @@
         self.htmlText = out;
         self.files.set('index.html', TE.encode(out));
         log('Pipeline complete: ' + self.files.size + ' files in output');
+        self.report(1, 'Done');
         return out;
       })
       .catch(function (err) {
@@ -2330,6 +2405,12 @@
   var assetModalClose = document.getElementById('assetModalClose');
   var restoreBtn = document.getElementById('restoreBtn');
   var restoreName = document.getElementById('restoreName');
+  var globalProgress = document.getElementById('globalProgress');
+  var globalProgressFill = document.getElementById('globalProgressFill');
+  var progressInner = document.getElementById('progressInner');
+  var progressMeta = document.getElementById('progressMeta');
+  var progressLabel = document.getElementById('progressLabel');
+  var progressPct = document.getElementById('progressPct');
   var docsBtn = document.getElementById('docsBtn');
   var docsModal = document.getElementById('docsModal');
   var docsClose = document.getElementById('docsClose');
@@ -2360,8 +2441,23 @@
   }
 
   function setStatus(msg, kind) {
-    statusEl.textContent = msg;
-    statusEl.className = 'status show ' + (kind || 'info');
+    var type = kind || 'info';
+    statusEl.textContent = '';
+    var ico = document.createElement('i');
+    ico.className = 'fa-solid status-ico ' +
+      (type === 'ok' ? 'fa-circle-check' : type === 'err' ? 'fa-circle-exclamation' : 'fa-circle-info');
+    ico.setAttribute('aria-hidden', 'true');
+    statusEl.appendChild(ico);
+    statusEl.appendChild(document.createTextNode(' ' + msg));
+    statusEl.className = 'status show ' + type;
+  }
+
+  function revealResults() {
+    var el = document.querySelector('.results');
+    if (!el) return;
+    if (el.getBoundingClientRect().top > window.innerHeight * 0.7) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   function fmtBytes(bytes) {
@@ -2409,8 +2505,37 @@
     }, 3200);
   }
 
-  function showProgress() { progressBar.classList.add('show'); }
-  function hideProgress() { progressBar.classList.remove('show'); }
+  function setProgress(pct, label) {
+    var value = Math.max(0, Math.min(100, pct || 0));
+    var rounded = Math.round(value);
+    if (globalProgressFill) globalProgressFill.style.width = rounded + '%';
+    if (progressInner) progressInner.style.width = rounded + '%';
+    if (progressLabel && label) progressLabel.textContent = label;
+    if (progressPct) progressPct.textContent = rounded + '%';
+    if (progressBar) {
+      progressBar.setAttribute('aria-valuenow', String(rounded));
+      progressBar.setAttribute('aria-valuetext', (label ? label + ' ' : '') + rounded + '%');
+    }
+  }
+  function showProgress(label) {
+    globalProgress.hidden = false;
+    globalProgress.classList.remove('done');
+    progressBar.classList.add('show');
+    progressMeta.hidden = false;
+    setProgress(0, label || 'Working…');
+  }
+  function hideProgress() {
+    setProgress(100, 'Done');
+    globalProgress.classList.add('done');
+    progressBar.classList.remove('show');
+    progressMeta.hidden = true;
+    setTimeout(function () {
+      globalProgress.hidden = true;
+      globalProgress.classList.remove('done');
+      if (globalProgressFill) globalProgressFill.style.width = '0%';
+      if (progressInner) progressInner.style.width = '0%';
+    }, 400);
+  }
 
   function handleFiles(list) {
     var incoming = Array.prototype.slice.call(list || []);
@@ -2586,6 +2711,21 @@
   function markIntroSeen() {
     try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
   }
+  var introDir = 'next';
+  var introBusy = false;
+
+  function goToIntroSlide(next, dir) {
+    if (introBusy || next === introIndex || next < 0 || next >= INTRO_SLIDES.length) return;
+    introBusy = true;
+    introDir = dir || (next > introIndex ? 'next' : 'back');
+    introSlideEl.classList.add('is-leaving');
+    setTimeout(function () {
+      introIndex = next;
+      renderIntro();
+      introBusy = false;
+    }, 150);
+  }
+
   function renderIntro() {
     var slide = INTRO_SLIDES[introIndex];
     introIcon.innerHTML = '<i class="fa-solid ' + slide.icon + '" aria-hidden="true"></i>';
@@ -2603,12 +2743,14 @@
       dot.className = 'intro-dot' + (i === introIndex ? ' is-active' : '');
       introDots.appendChild(dot);
     }
+    introSlideEl.className = 'intro-slide' + (introDir === 'back' ? ' dir-back' : '');
     introSlideEl.style.animation = 'none';
     void introSlideEl.offsetWidth;
     introSlideEl.style.animation = '';
   }
   function openIntro() {
     introIndex = 0;
+    introDir = 'next';
     introOverlay.hidden = false;
     document.body.style.overflow = 'hidden';
     renderIntro();
@@ -2621,11 +2763,10 @@
   }
   introNext.addEventListener('click', function () {
     if (introIndex >= INTRO_SLIDES.length - 1) { closeIntro(true); return; }
-    introIndex++;
-    renderIntro();
+    goToIntroSlide(introIndex + 1, 'next');
   });
   introBack.addEventListener('click', function () {
-    if (introIndex > 0) { introIndex--; renderIntro(); }
+    goToIntroSlide(introIndex - 1, 'back');
   });
   introSkip.addEventListener('click', function () { closeIntro(true); });
   if (!hasSeenIntro()) openIntro();
@@ -2717,8 +2858,9 @@
     if (selectedFiles.length > 1) { runBatch('full'); return; }
     var processLabel = processBtn.innerHTML;
     processBtn.disabled = true;
+    processBtn.setAttribute('aria-busy', 'true');
     processBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Working…';
-    showProgress();
+    showProgress('Reading file');
     setStatus('Reading file…');
 
     var reader = new FileReader();
@@ -2735,7 +2877,8 @@
         extractJs: optJs.checked,
         extractSvg: optSvg.checked,
         extractData: optData.checked,
-        hashNames: optHash.checked
+        hashNames: optHash.checked,
+        onProgress: function (frac, label) { setProgress(frac * 100, label); }
       });
 
       rewriter.run().then(function (rewritten) {
@@ -2776,11 +2919,13 @@
           'Cleaned: <base> ' + (rewriter.baseRemoved ? 'removed' : 'none') + ' · CSP meta ' + (rewriter.cspRemoved ? 'removed' : 'none') + '.',
           'Preview updated. Click a tile to download a single file, or use the buttons above.'
         ].join('\n'), 'ok');
+        revealResults();
       }).catch(function (err) {
         log('Pipeline error: ' + (err && err.stack || err), true);
         setStatus('Error: ' + (err && err.message || err), 'err');
       }).then(function () {
         processBtn.disabled = false;
+        processBtn.removeAttribute('aria-busy');
         processBtn.innerHTML = processLabel;
         hideProgress();
       });
@@ -3133,7 +3278,7 @@
     var lastRw = null;
 
     setActionEnabled(false);
-    showProgress();
+    showProgress('Processing ' + jobs.length + ' files');
     setStatus('Processing ' + jobs.length + ' files…');
     downloadBtn.disabled = true;
     downloadHtmlBtn.disabled = true;
@@ -3142,7 +3287,7 @@
     revokeAllBlobUrls();
 
     var chain = Promise.resolve();
-    jobs.forEach(function (file) {
+    jobs.forEach(function (file, jobIndex) {
       chain = chain.then(function () {
         return readFileText(file).then(function (text) {
           var prefix = stemOf(file.name) + '/';
@@ -3153,7 +3298,11 @@
               extractJs: optJs.checked,
               extractSvg: optSvg.checked,
               extractData: optData.checked,
-              hashNames: optHash.checked
+              hashNames: optHash.checked,
+              onProgress: function (frac, label) {
+                setProgress(((jobIndex + frac) / jobs.length) * 100,
+                  label + ' · ' + (jobIndex + 1) + '/' + jobs.length);
+              }
             });
             return rw.run().then(function (out) {
               rw.files.forEach(function (b, rel) { merged.set(prefix + rel, b); });
@@ -3171,6 +3320,7 @@
             });
           }
 
+          setProgress((jobIndex / jobs.length) * 100, 'Extracting ' + file.name + ' · ' + (jobIndex + 1) + '/' + jobs.length);
           var rw2 = new AssetRewriter(text, {
             extractCss: mode === 'css',
             extractJs: mode === 'js',
@@ -3197,6 +3347,7 @@
             allRecords.push({ local: cname, mime: mode === 'css' ? 'text/css' : 'application/javascript', size: merged.get(cname).length, original: 'combined ' + mode.toUpperCase(), kind: mode });
           }
           summaries.push(file.name + ': ' + items.length + ' ' + mode.toUpperCase() + ' block(s)');
+          setProgress(((jobIndex + 1) / jobs.length) * 100, 'Extracting ' + file.name + ' · ' + (jobIndex + 1) + '/' + jobs.length);
         });
       });
     });
@@ -3237,6 +3388,7 @@
       setStatus('Batch complete (' + jobs.length + ' files).\n' + summaries.join('\n') +
         '\nEach page lives in its own folder in the ZIP.', 'ok');
       toast('Batch complete: ' + jobs.length + ' files', 'ok');
+      revealResults();
       hideProgress();
       setActionEnabled(true);
     }).catch(function (err) {
@@ -3252,7 +3404,7 @@
     if (selectedFiles.length > 1) { runBatch(kind); return; }
     setActionEnabled(false);
     setStatus('Reading file…');
-    showProgress();
+    showProgress('Extracting ' + kind.toUpperCase());
     var reader = new FileReader();
     reader.onerror = function () {
       setStatus('Could not read file: ' + reader.error, 'err');
@@ -3322,6 +3474,7 @@
       records.forEach(function (r) { total += r.size; });
       setStatus('Extracted ' + items.length + ' ' + kind.toUpperCase() + ' block(s) (' + fmtBytes(total) + ' total, including combined file).\n' +
         'Individual files and combined.' + (kind === 'css' ? 'css' : 'js') + ' are ready. Click a tile to download one file, or use the download buttons.', 'ok');
+      revealResults();
       setActionEnabled(true);
       hideProgress();
     };
