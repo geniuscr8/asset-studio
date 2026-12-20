@@ -21,7 +21,8 @@ var engineCode = html.slice(start, end);
 var factory = new Function('log', engineCode + '\nreturn {' +
   'AssetRewriter: AssetRewriter, findDataUris: findDataUris, decodeDataUri: decodeDataUri,' +
   'relativeTo: relativeTo, buildPreviewHtml: buildPreviewHtml, mimeFromExt: mimeFromExt,' +
-  'kindOfMime: kindOfMime, bytesToBase64: bytesToBase64, base64ToBytes: base64ToBytes' +
+  'kindOfMime: kindOfMime, bytesToBase64: bytesToBase64, base64ToBytes: base64ToBytes,' +
+  'auditRecords: auditRecords' +
   '};');
 var E = factory(function () {});
 
@@ -216,6 +217,42 @@ function ok(cond, label) {
     }
   }
   ok(true, 'fuzz: 300 random inputs scanned without throwing');
+})();
+
+/* ============================================================
+   plugin hooks
+   ============================================================ */
+(async function testPlugins() {
+  var rw = new E.AssetRewriter('<html><body><!-- marker --><p>x</p></body></html>', {});
+  E.AssetRewriter.plugins = [function (text, ctx) {
+    if (ctx.phase === 'html') return text.replace('<!-- marker -->', '<!-- stamped -->');
+    return text;
+  }];
+  var out;
+  try { out = await rw.run(); } finally { E.AssetRewriter.plugins = []; }
+  ok(out.indexOf('<!-- stamped -->') >= 0, 'plugin can transform the HTML output');
+  ok(out.indexOf('<!-- marker -->') === -1, 'plugin replacement applied');
+})();
+
+/* ============================================================
+   audit
+   ============================================================ */
+(function testAudit() {
+  var records = [
+    { local: 'assets/a.css', size: 10, kind: 'css' },
+    { local: 'assets/b.js', size: 20, kind: 'js' },
+    { local: 'assets/c.png', size: 5, kind: 'img' }
+  ];
+  var files = new Map([
+    ['assets/a.css', new Uint8Array(10)],
+    ['assets/b.js', new Uint8Array(20)],
+    ['assets/c.png', new Uint8Array(5)]
+  ]);
+  var a = E.auditRecords(records, files);
+  eq(a.assets, 3, 'audit counts assets');
+  eq(a.totalBytes, 35, 'audit totals bytes');
+  eq(a.byKind.css.count, 1, 'audit groups by kind');
+  eq(a.largest[0].local, 'assets/b.js', 'audit sorts largest first');
 })();
 
 /* ============================================================

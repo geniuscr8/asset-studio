@@ -53,6 +53,13 @@ type Engine = {
   kindOfMime(mime: string): string;
   bytesToBase64(bytes: Uint8Array): string;
   base64ToBytes(b64: string): Uint8Array;
+  auditRecords(records: RecordItem[], files: Map<string, Uint8Array>): {
+    assets: number;
+    totalBytes: number;
+    outputBytes: number;
+    byKind: Record<string, { count: number; bytes: number }>;
+    largest: Array<{ local: string; size: number; kind?: string }>;
+  };
 };
 
 const __filename = fileURLToPath(import.meta.url);
@@ -73,7 +80,8 @@ const engineCode = html.slice(start, end);
 const factory = new Function('log', engineCode + '\nreturn {' +
   'AssetRewriter: AssetRewriter, findDataUris: findDataUris, decodeDataUri: decodeDataUri,' +
   'relativeTo: relativeTo, buildPreviewHtml: buildPreviewHtml, mimeFromExt: mimeFromExt,' +
-  'kindOfMime: kindOfMime, bytesToBase64: bytesToBase64, base64ToBytes: base64ToBytes' +
+  'kindOfMime: kindOfMime, bytesToBase64: bytesToBase64, base64ToBytes: base64ToBytes,' +
+  'auditRecords: auditRecords' +
   '};') as (log: LogFn) => Engine;
 const E = factory(() => {});
 
@@ -269,6 +277,44 @@ const TD = new TextDecoder();
     }
   }
   ok(true, 'fuzz: 300 random inputs scanned without throwing');
+})();
+
+/* ============================================================
+   plugin hooks
+   ============================================================ */
+(async function testPlugins(): Promise<void> {
+  type Plugin = (text: string, ctx: { phase: string }) => string | void;
+  const RW = E.AssetRewriter as unknown as { plugins: Plugin[] };
+  const rw = new E.AssetRewriter('<html><body><!-- marker --><p>x</p></body></html>', {});
+  RW.plugins = [(text, ctx) => {
+    if (ctx.phase === 'html') return text.replace('<!-- marker -->', '<!-- stamped -->');
+    return text;
+  }];
+  let out = '';
+  try { out = await rw.run(); } finally { RW.plugins = []; }
+  ok(out.indexOf('<!-- stamped -->') >= 0, 'plugin can transform the HTML output');
+  ok(out.indexOf('<!-- marker -->') === -1, 'plugin replacement applied');
+})();
+
+/* ============================================================
+   audit
+   ============================================================ */
+(function testAudit(): void {
+  const records: RecordItem[] = [
+    { local: 'assets/a.css', mime: 'text/css', size: 10, original: '', kind: 'css' },
+    { local: 'assets/b.js', mime: 'application/javascript', size: 20, original: '', kind: 'js' },
+    { local: 'assets/c.png', mime: 'image/png', size: 5, original: '', kind: 'img' }
+  ];
+  const files = new Map<string, Uint8Array>([
+    ['assets/a.css', new Uint8Array(10)],
+    ['assets/b.js', new Uint8Array(20)],
+    ['assets/c.png', new Uint8Array(5)]
+  ]);
+  const a = E.auditRecords(records, files);
+  eq(a.assets, 3, 'audit counts assets');
+  eq(a.totalBytes, 35, 'audit totals bytes');
+  eq(a.byKind.css.count, 1, 'audit groups by kind');
+  eq(a.largest[0].local, 'assets/b.js', 'audit sorts largest first');
 })();
 
 /* ============================================================

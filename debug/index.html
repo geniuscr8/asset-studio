@@ -490,6 +490,16 @@
     border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px;
   }
 
+  /* ============ session restore ============ */
+  .restore-btn {
+    margin-top: 10px; min-height: 34px; padding: 0 12px; border-radius: 8px;
+    background: var(--tint-blue); color: var(--blue); border: 1px solid transparent;
+    font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .restore-btn[hidden] { display: none; }
+  .restore-btn:hover:not(:disabled) { border-color: var(--blue); }
+  .restore-btn .restore-name { font-family: var(--font-mono); font-size: 11.5px; opacity: .85; }
+
   /* ============ asset inspector ============ */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
@@ -756,6 +766,11 @@
           <span class="name" id="fileName"></span>
           <span class="size" id="fileSize"></span>
         </div>
+
+        <button id="restoreBtn" class="restore-btn" type="button" hidden>
+          <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+          Restore last input <span class="restore-name" id="restoreName"></span>
+        </button>
 
         <details class="paste-details" id="pasteDetails">
           <summary><i class="fa-regular fa-paste" aria-hidden="true"></i> or paste HTML</summary>
@@ -1310,6 +1325,30 @@
     return out;
   }
 
+  /* ---------- audit ---------- */
+  function auditRecords(records, files) {
+    var byKind = {};
+    var total = 0;
+    (records || []).forEach(function (rec) {
+      var k = rec.kind || 'other';
+      if (!byKind[k]) byKind[k] = { count: 0, bytes: 0 };
+      byKind[k].count++;
+      byKind[k].bytes += rec.size || 0;
+      total += rec.size || 0;
+    });
+    var largest = (records || []).slice().sort(function (a, b) {
+      return (b.size || 0) - (a.size || 0);
+    }).slice(0, 5).map(function (r) {
+      return { local: r.local, size: r.size || 0, kind: r.kind };
+    });
+    var outputBytes = 0;
+    if (files && files.forEach) files.forEach(function (b) { outputBytes += b.length; });
+    return {
+      assets: (records || []).length, totalBytes: total,
+      outputBytes: outputBytes, byKind: byKind, largest: largest
+    };
+  }
+
   /* ---------- rewriter ---------- */
   function AssetRewriter(htmlText, opts) {
     this.htmlText = htmlText;
@@ -1328,6 +1367,17 @@
       hashNames: !!(opts && opts.hashNames)
     };
   }
+
+  AssetRewriter.plugins = [];
+
+  AssetRewriter.prototype.applyPlugins = function (text, phase) {
+    var plugins = AssetRewriter.plugins || [];
+    for (var i = 0; i < plugins.length; i++) {
+      var result = plugins[i](text, { rewriter: this, phase: phase });
+      if (typeof result === 'string') text = result;
+    }
+    return text;
+  };
 
   AssetRewriter.prototype.saveBytes = function (bytes, mime, hint) {
     var self = this;
@@ -1634,6 +1684,7 @@
           if (!bytes) return step();
           var content = TD.decode(bytes);
           return self.rewriteDataUris(content, rel, false).then(function (rewritten) {
+            rewritten = self.applyPlugins(rewritten, 'asset');
             if (rewritten !== content) self.files.set(rel, TE.encode(rewritten));
             return step();
           });
@@ -1643,6 +1694,7 @@
       .then(function (out) {
         out = self.removeBase(out);
         out = self.stripCsp(out);
+        out = self.applyPlugins(out, 'html');
         self.htmlText = out;
         self.files.set('index.html', TE.encode(out));
         log('Pipeline complete: ' + self.files.size + ' files in output');
@@ -1754,6 +1806,8 @@
   var assetModalCopy = document.getElementById('assetModalCopy');
   var assetModalDownload = document.getElementById('assetModalDownload');
   var assetModalClose = document.getElementById('assetModalClose');
+  var restoreBtn = document.getElementById('restoreBtn');
+  var restoreName = document.getElementById('restoreName');
   var previewStage = document.getElementById('previewStage');
   var deviceButtons = document.querySelectorAll('.device-btn');
 
@@ -1882,6 +1936,67 @@
     handleFiles([file]);
   });
 
+  /* ---------- session persistence (local only) ---------- */
+  var SESSION_KEY = 'as-last-input';
+  var OPTION_KEY = 'as-options';
+  var OPTION_INPUTS = [optCss, optJs, optSvg, optData, optHash];
+  var SESSION_MAX = 2 * 1024 * 1024;
+
+  function readSession() {
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function refreshRestore() {
+    var sess = readSession();
+    if (sess && sess.text) {
+      restoreName.textContent = sess.name || 'input.html';
+      restoreBtn.hidden = false;
+    } else {
+      restoreName.textContent = '';
+      restoreBtn.hidden = true;
+    }
+  }
+  function saveSession(name, text) {
+    if (!text || text.length > SESSION_MAX) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ name: name, text: text, ts: Date.now() }));
+    } catch (e) {}
+    refreshRestore();
+  }
+  function saveOptions() {
+    var state = {};
+    OPTION_INPUTS.forEach(function (el) { state[el.id] = el.checked; });
+    try { localStorage.setItem(OPTION_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function loadOptions() {
+    var state = null;
+    try { state = JSON.parse(localStorage.getItem(OPTION_KEY) || 'null'); } catch (e) { state = null; }
+    if (!state) return;
+    OPTION_INPUTS.forEach(function (el) {
+      if (Object.prototype.hasOwnProperty.call(state, el.id)) el.checked = !!state[el.id];
+    });
+  }
+
+  OPTION_INPUTS.forEach(function (el) { el.addEventListener('change', saveOptions); });
+  loadOptions();
+  refreshRestore();
+
+  restoreBtn.addEventListener('click', function () {
+    var sess = readSession();
+    if (!sess || !sess.text) return;
+    var file;
+    try {
+      file = new File([sess.text], sess.name || 'restored.html', { type: 'text/html' });
+    } catch (e) {
+      file = new Blob([sess.text], { type: 'text/html' });
+      file.name = sess.name || 'restored.html';
+    }
+    handleFiles([file]);
+    toast('Restored last input', 'info');
+  });
+
   processBtn.addEventListener('click', function () {
     if (!selectedFile) return;
     if (selectedFiles.length > 1) { runBatch('full'); return; }
@@ -1898,6 +2013,7 @@
     };
     reader.onload = function () {
       var htmlText = String(reader.result || '');
+      if (selectedFiles.length === 1) saveSession(selectedFile.name, htmlText);
       setStatus('Extracting assets…');
       var rewriter = new AssetRewriter(htmlText, {
         extractCss: optCss.checked,
@@ -1918,7 +2034,6 @@
         downloadHtmlBtn.disabled = false;
         downloadCssBtn.disabled = rewriter.records.filter(function(r){return r.kind==='css';}).length === 0;
         downloadJsBtn.disabled = rewriter.records.filter(function(r){return r.kind==='js';}).length === 0;
-        setManifest(lastResult);
         var diffStats = renderDiff(htmlText, rewritten);
         diffCounts.textContent = '+' + diffStats.added + ' −' + diffStats.removed;
         diffWrap.style.display = 'block';
@@ -1932,6 +2047,7 @@
           baseRemoved: rewriter.baseRemoved,
           cspRemoved: rewriter.cspRemoved
         };
+        setManifest(lastResult);
 
         var counts = { css: 0, js: 0, img: 0, font: 0, other: 0 };
         var total = 0;
@@ -2223,6 +2339,21 @@
       out.push('  from  : ' + rec.original);
       out.push('');
     }
+    var audit = auditRecords(result.records, result.files);
+    out.push('AUDIT');
+    out.push('=====');
+    out.push('  assets : ' + audit.assets + ' (' + audit.totalBytes + ' bytes)');
+    Object.keys(audit.byKind).sort().forEach(function (k) {
+      out.push('  ' + k + ' : ' + audit.byKind[k].count + ' file(s), ' + audit.byKind[k].bytes + ' bytes');
+    });
+    out.push('  output : ' + result.files.size + ' file(s), ' + audit.outputBytes + ' bytes');
+    if (audit.largest.length) {
+      out.push('  largest:');
+      audit.largest.forEach(function (it) {
+        out.push('    - ' + it.local + ' (' + it.size + ' bytes, ' + it.kind + ')');
+      });
+    }
+    out.push('');
     var broken = findBrokenRefs(result.files);
     if (broken.length) {
       out.push('BROKEN REFERENCES (referenced but not in archive)');
@@ -2395,6 +2526,7 @@
     };
     reader.onload = function () {
       var htmlText = String(reader.result || '');
+      if (selectedFiles.length === 1) saveSession(selectedFile.name, htmlText);
       var rewriter = new AssetRewriter(htmlText, {
         extractCss: kind === 'css',
         extractJs: kind === 'js',

@@ -15,4 +15,4 @@ authors = [{ name = "Genius" }]
 asset-studio = "cli:main"
 
 [tool.setuptools]
-py-modules = ["engine", "cli", "app"]
+py-modules = ["engine", "cli", "app", "remote"]

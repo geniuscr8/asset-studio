@@ -4,7 +4,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from engine import AssetRewriter, decode_data_uri, find_data_uris, relative_to  # noqa: E402
+from engine import (  # noqa: E402
+    AssetRewriter, audit_summary, build_manifest, decode_data_uri,
+    find_data_uris, relative_to,
+)
 
 
 SAMPLE = """<!DOCTYPE html><html><head>
@@ -91,6 +94,33 @@ class EngineTests(unittest.TestCase):
                 self.assertLessEqual(m['end'], len(text))
                 prev = m['end']
                 decode_data_uri(text[m['start']:m['end']])
+
+    def test_plugins(self):
+        rw = AssetRewriter(
+            '<html><body><!-- marker --></body></html>',
+            plugins=[lambda text, _r: text.replace('<!-- marker -->', '<!-- stamped -->')],
+        )
+        out = rw.run()
+        self.assertIn('<!-- stamped -->', out)
+        self.assertNotIn('<!-- marker -->', out)
+
+    def test_audit_summary(self):
+        records = [
+            {'local': 'assets/a.css', 'size': 10, 'kind': 'css'},
+            {'local': 'assets/b.js', 'size': 20, 'kind': 'js'},
+        ]
+        files = {'assets/a.css': b'x' * 10, 'assets/b.js': b'y' * 20}
+        a = audit_summary(records, files)
+        self.assertEqual(a['assets'], 2)
+        self.assertEqual(a['totalBytes'], 30)
+        self.assertEqual(a['byKind']['css']['count'], 1)
+        self.assertEqual(a['largest'][0]['local'], 'assets/b.js')
+
+    def test_manifest_contains_audit(self):
+        rw = AssetRewriter('<style>.a{color:red}</style>')
+        rw.run()
+        manifest = build_manifest('x.html', rw.files, rw.records, rw.html_text, rw.base_removed, rw.csp_removed)
+        self.assertIn('AUDIT', manifest)
 
     def test_collect_inline(self):
         rw = AssetRewriter('<style>.a{}</style><css>.b{}</css><script>var x=1</script><script src="x.js"></script>',

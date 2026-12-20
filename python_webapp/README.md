@@ -30,6 +30,8 @@ python3 cli.py page.html --css-only         # only <style>/<css> blocks
 python3 cli.py page.html --js-only --json   # only <script> blocks, JSON summary
 python3 cli.py a.html b.html -o dist/       # batch (one subfolder per file)
 python3 cli.py page.html --hash-names       # content-hashed asset names
+python3 cli.py page.html --audit            # asset size/kind audit
+python3 cli.py page.html --fetch-remote     # download external http(s) assets (CLI only)
 ```
 
 Flags: `--no-css --no-js --no-svg --no-data --no-manifest --quiet`.

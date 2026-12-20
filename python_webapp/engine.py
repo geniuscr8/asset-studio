@@ -275,6 +275,25 @@ def find_broken_refs(files: Dict[str, bytes]) -> List[str]:
     return broken
 
 
+def audit_summary(records: List[Dict[str, Any]], files: Dict[str, bytes]) -> Dict[str, Any]:
+    by_kind: Dict[str, Dict[str, int]] = {}
+    total = 0
+    for rec in records:
+        kind = rec.get('kind') or 'other'
+        entry = by_kind.setdefault(kind, {'count': 0, 'bytes': 0})
+        entry['count'] += 1
+        entry['bytes'] += int(rec.get('size') or 0)
+        total += int(rec.get('size') or 0)
+    largest = sorted(records, key=lambda r: int(r.get('size') or 0), reverse=True)[:5]
+    return {
+        'assets': len(records),
+        'totalBytes': total,
+        'outputBytes': sum(len(b) for b in files.values()),
+        'byKind': by_kind,
+        'largest': [{'local': r.get('local'), 'size': int(r.get('size') or 0), 'kind': r.get('kind')} for r in largest],
+    }
+
+
 def build_manifest(source_name: str, files: Dict[str, bytes], records: List[Dict[str, Any]], html: str, base_removed: bool, csp_removed: bool) -> str:
     lines: List[str] = []
     lines.append('Apple Card Asset Studio - manifest')
@@ -297,6 +316,19 @@ def build_manifest(source_name: str, files: Dict[str, bytes], records: List[Dict
         lines.append('  size  : ' + str(rec['size']) + ' bytes')
         lines.append('  from  : ' + rec['original'])
         lines.append('')
+    audit = audit_summary(records, files)
+    lines.append('AUDIT')
+    lines.append('=====')
+    lines.append('  assets : ' + str(audit['assets']) + ' (' + str(audit['totalBytes']) + ' bytes)')
+    for kind in sorted(audit['byKind']):
+        st = audit['byKind'][kind]
+        lines.append('  ' + kind.ljust(6) + ': ' + str(st['count']) + ' file(s), ' + str(st['bytes']) + ' bytes')
+    lines.append('  output : ' + str(len(files)) + ' file(s), ' + str(audit['outputBytes']) + ' bytes')
+    if audit['largest']:
+        lines.append('  largest:')
+        for item in audit['largest']:
+            lines.append('    - ' + str(item['local']) + ' (' + str(item['size']) + ' bytes, ' + str(item['kind']) + ')')
+    lines.append('')
     broken = find_broken_refs(files)
     if broken:
         lines.append('BROKEN REFERENCES (referenced but not in archive)')
@@ -324,6 +356,7 @@ class AssetRewriter:
     counter: int = 0
     base_removed: bool = False
     csp_removed: bool = False
+    plugins: List[Any] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         o = self.opts or {}
@@ -356,6 +389,14 @@ class AssetRewriter:
         if any(r['local'] == rec['local'] for r in self.records):
             return
         self.records.append(rec)
+
+    def apply_plugins(self, text: str, phase: str) -> str:
+        """Run user plugins: each is fn(text, rewriter) -> text (or None to keep)."""
+        for plugin in self.plugins:
+            result = plugin(text, self)
+            if isinstance(result, str):
+                text = result
+        return text
 
     def ref_for(self, rel: str, from_file: Optional[str]) -> str:
         return relative_to(from_file, rel) if from_file else rel
@@ -541,10 +582,12 @@ class AssetRewriter:
                 continue
             content = TD(b)
             rewritten = self.rewrite_data_uris(content, rel, False)
+            rewritten = self.apply_plugins(rewritten, 'asset')
             if rewritten != content:
                 self.files[rel] = TE(rewritten)
         out = self.remove_base(out)
         out = self.strip_csp(out)
+        out = self.apply_plugins(out, 'html')
         self.html_text = out
         self.files['index.html'] = TE(out)
         return out

@@ -73,6 +73,9 @@ the shipped file and the tested code can never drift apart.
 - **Diff view:** collapsible original → rewritten line diff with change counts.
 - **Asset inspector:** click a tile to preview an asset (image or text), see its origin/size, copy text or download it.
 - **UI batch mode:** load multiple HTML files at once; each page is extracted into its own folder in the output ZIP.
+- **Plugin hooks:** `AssetRewriter.plugins` (browser/Node) lets you register `fn(text, {phase, rewriter})` transforms for the HTML and text assets.
+- **Audit section:** the manifest reports asset counts/bytes per kind, output size and the largest assets.
+- **Session persistence:** options and the last input are kept in `localStorage` and can be restored from the input panel (nothing leaves the device).
 - **Progress bar & toasts:** indeterminate progress while working, and toast feedback for actions.
 - **GitHub Pro editor theme + dark/light toggle:** the UI follows the GitHub Pro palette (monospace accents, editor grid, code-block log) with a persisted theme switch, subtle motion (panel rise, staggered tiles, button shine, count pop) and multi-colored Font Awesome icons. Motion is disabled under `prefers-reduced-motion`.
 - **Escape hatch:** add `data-keep` to any `<style>`, `<script>` or `<svg>` to
