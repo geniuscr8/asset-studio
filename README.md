@@ -29,13 +29,21 @@ and exports everything as a ZIP.
 ## Run
 
 ```bash
-# standalone tool: open debug/index.html in a browser
-# (or the hosted UI once GitHub Pages is enabled)
+# one command: start the dev server and open the browser
+bash launch.sh
 
-# python webapp
-cd python_webapp
-python3 app.py --port 5174
+# options
+bash launch.sh --port 8080     # custom port
+bash launch.sh --static       # serve the standalone debug/index.html tool
+bash launch.sh --no-open      # server only
+
+# or manually
+cd python_webapp && python3 app.py --port 5174
 # http://127.0.0.1:5174/
+```
+
+(The workspace is on `/sdcard`, which is mounted `noexec`, so call the script as
+`bash launch.sh` rather than `./launch.sh`.)
 
 # CLI
 python3 python_webapp/cli.py page.html -o out/
