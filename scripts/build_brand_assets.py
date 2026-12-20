@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Regenerate brand assets (web icons + Android mipmaps) from the logo lockups.
+"""Regenerate brand assets (web icons + Android mipmaps) from the logo files.
 
 Usage:
-    python3 scripts/build_brand_assets.py [--orange PATH] [--yellow PATH]
+    python3 scripts/build_brand_assets.py [--lockup PATH] [--mark PATH]
 
 Defaults point at the files in /storage/emulated/0/Download. Requires ffmpeg.
-The monogram is located automatically: the topmost content band of the lockup
-(split at the first long transparent gap) is cropped and padded to a square.
+
+The lockup is the wide emblem + wordmark used in the header; the mark is the
+square emblem used for favicons, PWA icons, the intro slide and the Android
+launcher icon. Both sources are transparent PNGs and are cropped to their
+content bounding box before scaling.
 """
 from __future__ import annotations
 
@@ -19,8 +22,10 @@ ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / 'debug' / 'icons'
 RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
 
-DEFAULT_ORANGE = '/storage/emulated/0/Download/Asset Studio Glossy Monogram Logo.png'
-DEFAULT_YELLOW = '/storage/emulated/0/Download/Glossy Asset Studio Logo.png'
+DEFAULT_LOCKUP = '/storage/emulated/0/Download/Assets Studio Neon Emblem.png'
+DEFAULT_MARK = '/storage/emulated/0/Download/Glossy A-S Media Emblem.png'
+
+WARM_WHITE = '0xFFF7F0'
 
 
 def png_size(path: str | Path) -> tuple[int, int]:
@@ -44,33 +49,36 @@ def rgba(path: str | Path) -> tuple[int, int, bytes]:
     return w, h, raw
 
 
-def monogram_box(path: str | Path, threshold: int = 8, gap_rows: int = 12) -> tuple[int, int, int, int]:
-    """Topmost content band of the lockup -> (x, y, w, h)."""
+def content_box(path: str | Path, threshold: int = 8) -> tuple[int, int, int, int]:
+    """Alpha bounding box of the visible content -> (x, y, w, h)."""
     w, h, raw = rgba(path)
     alpha = raw[3::4]
-    filled = [any(a > threshold for a in alpha[y * w:(y + 1) * w]) for y in range(h)]
-
-    top = next((y for y, f in enumerate(filled) if f), None)
-    if top is None:
+    xs: list[int] = []
+    ys: list[int] = []
+    for y in range(h):
+        row = alpha[y * w:(y + 1) * w]
+        if any(a > threshold for a in row):
+            ys.append(y)
+            xs.extend(x for x, a in enumerate(row) if a > threshold)
+    if not xs:
         raise ValueError(f'empty image: {path}')
-    bottom = top
-    empty_run = 0
-    for y in range(top, h):
-        if filled[y]:
-            empty_run = 0
-            bottom = y
-        else:
-            empty_run += 1
-            if empty_run >= gap_rows:
-                break
-
-    xs = [x for y in range(top, bottom + 1) for x in range(w) if alpha[y * w + x] > threshold]
     left, right = min(xs), max(xs)
-    return left, top, right - left + 1, bottom - top + 1
+    return left, ys[0], right - left + 1, ys[-1] - ys[0] + 1
+
+
+def crop_scale(src: str | Path, out: Path, width: int) -> None:
+    """Crop to the content box, then scale to the requested width."""
+    x, y, w, h = content_box(src)
+    ffmpeg(
+        '-i', str(src),
+        '-vf', f'crop={w}:{h}:{x}:{y},scale={width}:-1:flags=lanczos',
+        '-frames:v', '1', '-pix_fmt', 'rgba', str(out),
+    )
 
 
 def square_master(src: str | Path, out: Path, size: int = 512) -> None:
-    x, y, w, h = monogram_box(src)
+    """Crop to the content box, pad to a square, scale to `size`."""
+    x, y, w, h = content_box(src)
     side = max(w, h)
     pad_x = (side - w) // 2
     pad_y = (side - h) // 2
@@ -81,13 +89,10 @@ def square_master(src: str | Path, out: Path, size: int = 512) -> None:
     )
 
 
-def lockup(src: str | Path, out: Path, width: int = 480) -> None:
-    ffmpeg('-i', str(src), '-vf', f'scale={width}:-1:flags=lanczos', '-frames:v', '1', '-pix_fmt', 'rgba', str(out))
-
-
 def compose(master: Path, size: int, inner: int, offset: int, out: Path) -> None:
+    """Mark centered on a warm-white tile."""
     ffmpeg(
-        '-f', 'lavfi', '-i', f'color=c=0xFFF7F0:s={size}x{size}:d=1',
+        '-f', 'lavfi', '-i', f'color=c={WARM_WHITE}:s={size}x{size}:d=1',
         '-i', str(master),
         '-filter_complex', f'[1]scale={inner}:{inner}:flags=lanczos[m];[0][m]overlay={offset}:{offset}',
         '-frames:v', '1', '-pix_fmt', 'rgba', str(out),
@@ -95,6 +100,7 @@ def compose(master: Path, size: int, inner: int, offset: int, out: Path) -> None
 
 
 def pad_icon(master: Path, size: int, inner: int, offset: int, out: Path) -> None:
+    """Mark centered on a transparent tile (Android adaptive foreground)."""
     ffmpeg(
         '-f', 'lavfi', '-i', f'color=c=black@0.0:s={size}x{size}:d=1,format=rgba',
         '-i', str(master),
@@ -105,26 +111,29 @@ def pad_icon(master: Path, size: int, inner: int, offset: int, out: Path) -> Non
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument('--orange', default=DEFAULT_ORANGE)
-    ap.add_argument('--yellow', default=DEFAULT_YELLOW)
+    ap.add_argument('--lockup', default=DEFAULT_LOCKUP)
+    ap.add_argument('--mark', default=DEFAULT_MARK)
     args = ap.parse_args()
 
     ICONS.mkdir(parents=True, exist_ok=True)
     work = ROOT / 'scripts' / 'brand'
     work.mkdir(parents=True, exist_ok=True)
 
-    # theme lockups for the header
-    lockup(args.orange, ICONS / 'logo-lockup-dark.png')
-    lockup(args.yellow, ICONS / 'logo-lockup-light.png')
+    # header lockup (wide, transparent)
+    crop_scale(args.lockup, ICONS / 'logo-lockup.png', width=640)
 
-    # square monogram master (from the orange lockup)
+    # square emblem master
     master = work / 'mark-master.png'
-    square_master(args.orange, master)
+    square_master(args.mark, master)
 
     # transparent marks used in the UI
     for size in (256, 128):
         ffmpeg('-i', str(master), '-vf', f'scale={size}:{size}:flags=lanczos',
                '-frames:v', '1', '-pix_fmt', 'rgba', str(ICONS / f'mark-{size}.png'))
+
+    # transparent browser favicon
+    ffmpeg('-i', str(master), '-vf', 'scale=64:64:flags=lanczos',
+           '-frames:v', '1', '-pix_fmt', 'rgba', str(ICONS / 'favicon.png'))
 
     # PWA / app icons on a warm-white background
     compose(master, 512, 430, 41, ICONS / 'icon-512.png')
