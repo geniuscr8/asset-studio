@@ -15,3 +15,6 @@ node_modules/
 
 # Local artifacts
 *.log
+
+# Separate project living in this workspace - never commit it
+AIRAVAT-PRO @AnonymousDeviLSec/
