@@ -876,6 +876,84 @@
   @media (max-width: 720px) {
     .device-btn { width: 44px; height: 40px; min-height: 40px; }
   }
+  /* ============================================================
+     Flat + shadow layer (no decorative gradients)
+     ============================================================ */
+  [data-theme="dark"] { --cta: #0369a1; }
+  [data-theme="light"] { --cta: #075985; }
+
+  body::before { display: none; }
+
+  .brand-mark {
+    background: var(--cta);
+    animation: none;
+    box-shadow: 0 8px 22px rgba(14, 165, 233, .40), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+  .brand h1 {
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: var(--ink);
+    animation: none;
+  }
+  .caret { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+
+  .panel { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .04); }
+  .panel::before { display: none; }
+
+  .section-label::before { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+
+  .drop:hover {
+    border-style: dashed;
+    border-color: var(--blue);
+    background: var(--surface-hover);
+    animation: none;
+    box-shadow: 0 0 0 4px var(--glow-blue), 0 12px 30px var(--glow-blue);
+  }
+  .drop.dragover {
+    border-style: dashed;
+    border-color: var(--green);
+    background: var(--tint-green);
+    animation: none;
+    box-shadow: 0 0 0 4px var(--tint-green), 0 0 30px var(--glow-green);
+  }
+
+  button::after { display: none; }
+  .btn-primary {
+    background: var(--cta);
+    animation: none;
+    box-shadow: 0 6px 18px rgba(14, 165, 233, .38), inset 0 1px 0 rgba(255, 255, 255, .22);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--cta);
+    animation: none;
+    filter: brightness(1.1);
+    box-shadow: 0 10px 26px rgba(14, 165, 233, .5), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+
+  .progress-inner {
+    background: var(--blue);
+    animation: progressSlide 1.1s ease-in-out infinite;
+    box-shadow: 0 0 12px var(--blue);
+  }
+
+  .credit-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .credit-icon {
+    background: var(--cta);
+    box-shadow: 0 4px 12px rgba(14, 165, 233, .4), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+  .credit-badge::after { display: none; }
+  .credit-badge:hover { box-shadow: 0 10px 26px var(--tile-shadow), 0 0 0 1px var(--border-strong); }
+  .credit-name {
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: var(--blue);
+  }
 </style>
 </head>
 <body>
