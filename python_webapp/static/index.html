@@ -37,7 +37,12 @@
     --border-strong: #334359;
     --ink: #e6edf3;
     --muted: #8b98ab;
-    --muted-2: #64748b;
+    --muted-2: #7d8ea3;
+    --on-blue: #4cc2ff;
+    --on-green: #34d399;
+    --on-amber: #fbbf24;
+    --on-purple: #a78bfa;
+    --on-red: #fb7185;
     --blue: #4cc2ff;
     --blue-strong: #0ea5e9;
     --green: #34d399;
@@ -81,7 +86,12 @@
     --border-strong: #b1c4d9;
     --ink: #0f172a;
     --muted: #475569;
-    --muted-2: #64748b;
+    --muted-2: #52657a;
+    --on-blue: #075985;
+    --on-green: #065f46;
+    --on-amber: #78350f;
+    --on-purple: #5b21b6;
+    --on-red: #9f1239;
     --blue: #0284c7;
     --blue-strong: #0284c7;
     --green: #059669;
@@ -845,6 +855,27 @@
   .toast.err { border-left: 3px solid var(--red); }
   .toast.info { border-left: 3px solid var(--blue); }
   [data-theme="dark"] .log { text-shadow: 0 0 10px rgba(126, 231, 135, .35); }
+
+  /* contrast pass: text on tinted surfaces */
+  .badge.css { color: var(--on-blue); }
+  .badge.js { color: var(--on-amber); }
+  .badge.img { color: var(--on-green); }
+  .badge.font { color: var(--on-purple); }
+  .badge.other { color: var(--muted); }
+  .status.ok { color: var(--on-green); }
+  .status.err { color: var(--on-red); }
+  .toast.ok i { color: var(--on-green); }
+  .toast.err i { color: var(--on-red); }
+  .toast.info i { color: var(--on-blue); }
+  .credit-tag { color: var(--on-green); }
+  .drop .browse { color: var(--on-blue); }
+
+  /* touch targets */
+  .theme-toggle { width: 40px; height: 40px; }
+  .device-btn { width: 36px; height: 32px; min-height: 32px; }
+  @media (max-width: 720px) {
+    .device-btn { width: 44px; height: 40px; min-height: 40px; }
+  }
 </style>
 </head>
 <body>
@@ -880,8 +911,8 @@
           <div class="drop-icon" aria-hidden="true"><i class="fa-solid fa-file-arrow-up"></i></div>
           <h3>Drop an HTML file here</h3>
           <p id="drop-hint">or <span class="browse">browse</span> to select &middot; <span class="dim">.html / .htm</span></p>
-          <input type="file" id="fileInput" accept=".html,.htm,text/html" multiple hidden>
         </div>
+        <input type="file" id="fileInput" accept=".html,.htm,text/html" multiple hidden>
         <div class="file-meta" id="fileMeta" aria-live="polite">
           <i class="fa-regular fa-file-code" aria-hidden="true"></i>
           <span class="name" id="fileName"></span>
@@ -2021,7 +2052,10 @@
     }
   }
 
-  dropEl.addEventListener('click', function () { fileInput.click(); });
+  dropEl.addEventListener('click', function (e) {
+    if (e.target === fileInput) return;
+    fileInput.click();
+  });
   dropEl.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
   });
@@ -2260,6 +2294,20 @@
   }
 
   assetModalClose.addEventListener('click', closeAssetModal);
+  assetModal.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var focusables = assetModal.querySelectorAll(
+      'button:not(:disabled), [href], input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    if (!focusables.length) return;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    }
+  });
   assetModal.addEventListener('click', function (e) { if (e.target === assetModal) closeAssetModal(); });
   assetModalDownload.addEventListener('click', function () { if (modalRel) downloadAsset(modalRel); });
   assetModalCopy.addEventListener('click', function () {
@@ -2307,6 +2355,8 @@
       tile.className = 'tile';
       tile.style.animationDelay = Math.min(i * 22, 320) + 'ms';
       tile.tabIndex = 0;
+      tile.setAttribute('role', 'button');
+      tile.setAttribute('aria-label', 'Inspect ' + rec.local);
       tile.title = 'Inspect ' + rec.local + '\nSource: ' + (rec.original || '');
       tile.addEventListener('click', function () { openAssetModal(rec.local); });
       tile.addEventListener('keydown', function (e) {
