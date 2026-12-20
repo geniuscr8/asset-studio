@@ -1,11 +1,15 @@
 /* Asset Studio service worker: app shell offline, network-first for pages. */
-const CACHE = 'asset-studio-v1';
+const CACHE = 'asset-studio-v2';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './vendor/fontawesome/css/all.min.css',
+  './vendor/fontawesome/webfonts/fa-solid-900.woff2',
+  './vendor/fontawesome/webfonts/fa-regular-400.woff2',
+  './vendor/jszip.min.js'
 ];
 
 self.addEventListener('install', (event) => {

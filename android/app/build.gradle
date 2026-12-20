@@ -66,19 +66,12 @@ android.sourceSets.main.assets.srcDirs += [webAssetsDir.get().asFile]
 tasks.register('prepareWebAssets') {
     def indexFile = rootProject.file('../debug/index.html')
     inputs.file(indexFile)
-    inputs.files(fileTree(indexFile.parentFile) { include 'icons/*.png', 'manifest.webmanifest', 'sw.js' })
+    inputs.files(fileTree(indexFile.parentFile) { include 'icons/*.png', 'manifest.webmanifest', 'sw.js', 'vendor/**' })
     outputs.dir(webAssetsDir)
     doLast {
         def outDir = webAssetsDir.get().asFile
         outDir.mkdirs()
-        def html = indexFile.getText('UTF-8')
-        html = html.replace(
-            'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css',
-            'vendor/fontawesome/css/all.min.css')
-        html = html.replace(
-            'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-            'vendor/jszip.min.js')
-        new File(outDir, 'index.html').write(html, 'UTF-8')
+        new File(outDir, 'index.html').write(indexFile.getText('UTF-8'), 'UTF-8')
 
         // PWA files so every <link> in the page resolves inside the APK too
         ['manifest.webmanifest', 'sw.js'].each { name ->
@@ -90,6 +83,14 @@ tasks.register('prepareWebAssets') {
             def targetIcons = new File(outDir, 'icons')
             targetIcons.mkdirs()
             iconsDir.listFiles()?.each { ic -> new File(targetIcons, ic.name).bytes = ic.bytes }
+        }
+        // Local copies of the CDN libraries (Font Awesome + JSZip)
+        def vendorDir = new File(indexFile.parentFile, 'vendor')
+        if (vendorDir.exists()) {
+            copy {
+                from vendorDir
+                into new File(outDir, 'vendor')
+            }
         }
     }
 }
