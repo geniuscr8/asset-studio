@@ -13,6 +13,10 @@
   document.documentElement.setAttribute('data-theme', t);
 })();
 </script>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#070b14">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
@@ -1955,6 +1959,18 @@
   }
 
   function triggerDownload(blob, filename) {
+    // Android WebView wrapper: blob downloads don't work there, use the native bridge
+    if (window.AndroidBridge && window.AndroidBridge.saveBase64) {
+      var bridgeReader = new FileReader();
+      bridgeReader.onload = function () {
+        var result = String(bridgeReader.result || '');
+        var comma = result.indexOf(',');
+        window.AndroidBridge.saveBase64(filename, comma >= 0 ? result.slice(comma + 1) : '');
+      };
+      bridgeReader.onerror = function () { toast('Could not export ' + filename, 'err'); };
+      bridgeReader.readAsDataURL(blob);
+      return;
+    }
     var url = trackBlobUrl(URL.createObjectURL(blob));
     var a = document.createElement('a');
     a.href = url;
@@ -2229,6 +2245,13 @@
     handleFiles([file]);
     toast('Restored last input', 'info');
   });
+
+  // PWA: only registers over http(s) - file:// (the APK) skips it
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
 
   processBtn.addEventListener('click', function () {
     if (!selectedFile) return;

@@ -18,3 +18,10 @@ node_modules/
 
 # Separate project living in this workspace - never commit it
 AIRAVAT-PRO @AnonymousDeviLSec/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk

@@ -1,0 +1,65 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.geniuscr8.assetstudio'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.geniuscr8.assetstudio'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+def webAssetsDir = layout.buildDirectory.dir('generated/webAssets')
+
+android.sourceSets.main.assets.srcDirs += [webAssetsDir.get().asFile]
+
+// Copy debug/index.html into the APK assets, pointing at the vendored libs.
+tasks.register('prepareWebAssets') {
+    def indexFile = rootProject.file('../debug/index.html')
+    inputs.file(indexFile)
+    inputs.files(fileTree(indexFile.parentFile) { include 'icons/*.png', 'manifest.webmanifest', 'sw.js' })
+    outputs.dir(webAssetsDir)
+    doLast {
+        def outDir = webAssetsDir.get().asFile
+        outDir.mkdirs()
+        def html = indexFile.getText('UTF-8')
+        html = html.replace(
+            'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css',
+            'vendor/fontawesome/css/all.min.css')
+        html = html.replace(
+            'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+            'vendor/jszip.min.js')
+        new File(outDir, 'index.html').write(html, 'UTF-8')
+
+        // PWA files so every <link> in the page resolves inside the APK too
+        ['manifest.webmanifest', 'sw.js'].each { name ->
+            def f = new File(indexFile.parentFile, name)
+            if (f.exists()) new File(outDir, name).write(f.getText('UTF-8'), 'UTF-8')
+        }
+        def iconsDir = new File(indexFile.parentFile, 'icons')
+        if (iconsDir.exists()) {
+            def targetIcons = new File(outDir, 'icons')
+            targetIcons.mkdirs()
+            iconsDir.listFiles()?.each { ic -> new File(targetIcons, ic.name).bytes = ic.bytes }
+        }
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn 'prepareWebAssets' }

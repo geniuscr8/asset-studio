@@ -15,6 +15,9 @@ and exports everything as a ZIP.
 |---|---|
 | `debug/` | Standalone single-file web tool (`index.html`) plus sample input and engine tests (JS + TS) |
 | `python_webapp/` | Python webapp: stdlib HTTP server (`app.py`), Python engine port (`engine.py`), CLI (`cli.py`), UI in `static/`, unittest suite |
+| `android/` | WebView APK wrapper (Gradle project) around the standalone tool, built in CI |
+
+The UI is also an installable PWA (`manifest.webmanifest` + `sw.js`), deployed to GitHub Pages.
 
 ## Features
 
