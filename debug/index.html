@@ -38,42 +38,42 @@
     --ink: #e6edf3;
     --muted: #8b98ab;
     --muted-2: #7d8ea3;
-    --on-blue: #4cc2ff;
+    --on-blue: #fdba74;
     --on-green: #34d399;
     --on-amber: #fbbf24;
-    --on-purple: #a78bfa;
+    --on-purple: #fcd34d;
     --on-red: #fb7185;
-    --blue: #4cc2ff;
-    --blue-strong: #0ea5e9;
+    --blue: #fb923c;
+    --blue-strong: #ea580c;
     --green: #34d399;
     --green-strong: #10b981;
     --red: #fb7185;
     --amber: #fbbf24;
-    --purple: #a78bfa;
+    --purple: #fbbf24;
     --pink: #f472b6;
     --cyan: #22d3ee;
     --shadow: 0 10px 30px rgba(0, 0, 0, .55);
     --shadow-sm: 0 2px 10px rgba(0, 0, 0, .4);
-    --glow: 0 0 0 3px rgba(76, 194, 255, .25);
-    --grid: rgba(76, 194, 255, .05);
-    --glow-blue: rgba(14, 165, 233, .16);
+    --glow: 0 0 0 3px rgba(251, 146, 60, .28);
+    --grid: rgba(251, 146, 60, .06);
+    --glow-blue: rgba(251, 146, 60, .18);
     --glow-green: rgba(16, 185, 129, .10);
-    --glow-purple: rgba(167, 139, 250, .14);
-    --tint-blue: rgba(76, 194, 255, .12);
+    --glow-purple: rgba(251, 191, 36, .14);
+    --tint-blue: rgba(251, 146, 60, .14);
     --tint-green: rgba(52, 211, 153, .12);
     --tint-amber: rgba(251, 191, 36, .12);
-    --tint-purple: rgba(167, 139, 250, .12);
+    --tint-purple: rgba(251, 191, 36, .12);
     --tint-red: rgba(251, 113, 133, .12);
-    --icon-css: #4cc2ff;
+    --icon-css: #fb923c;
     --icon-js: #fbbf24;
     --icon-img: #34d399;
-    --icon-font: #a78bfa;
+    --icon-font: #fbbf24;
     --code-bg: #05090f;
     --code-ink: #7ee787;
     --scroll-thumb: #24344d;
     --tile-shadow: rgba(0, 0, 0, .6);
     --shine: rgba(255, 255, 255, .22);
-    --accent-grad: linear-gradient(120deg, #4cc2ff, #a78bfa 45%, #34d399 90%);
+    --accent-grad: linear-gradient(120deg, #fb923c, #fbbf24 50%, #f87171 90%);
   }
 
   [data-theme="light"] {
@@ -87,42 +87,42 @@
     --ink: #0f172a;
     --muted: #475569;
     --muted-2: #52657a;
-    --on-blue: #075985;
+    --on-blue: #9a3412;
     --on-green: #065f46;
     --on-amber: #78350f;
-    --on-purple: #5b21b6;
+    --on-purple: #78350f;
     --on-red: #9f1239;
-    --blue: #0284c7;
-    --blue-strong: #0284c7;
+    --blue: #ea580c;
+    --blue-strong: #c2410c;
     --green: #059669;
     --green-strong: #047857;
     --red: #e11d48;
     --amber: #b45309;
-    --purple: #7c3aed;
+    --purple: #b45309;
     --pink: #db2777;
     --cyan: #0e7490;
     --shadow: 0 10px 30px rgba(15, 23, 42, .10);
     --shadow-sm: 0 2px 8px rgba(15, 23, 42, .08);
-    --glow: 0 0 0 3px rgba(2, 132, 199, .20);
-    --grid: rgba(2, 132, 199, .07);
-    --glow-blue: rgba(2, 132, 199, .10);
+    --glow: 0 0 0 3px rgba(234, 88, 12, .22);
+    --grid: rgba(234, 88, 12, .07);
+    --glow-blue: rgba(234, 88, 12, .12);
     --glow-green: rgba(5, 150, 105, .08);
-    --glow-purple: rgba(124, 58, 237, .08);
-    --tint-blue: rgba(2, 132, 199, .08);
+    --glow-purple: rgba(180, 83, 9, .10);
+    --tint-blue: rgba(234, 88, 12, .10);
     --tint-green: rgba(5, 150, 105, .08);
     --tint-amber: rgba(180, 83, 9, .08);
-    --tint-purple: rgba(124, 58, 237, .08);
+    --tint-purple: rgba(180, 83, 9, .10);
     --tint-red: rgba(225, 29, 72, .07);
-    --icon-css: #0284c7;
+    --icon-css: #c2410c;
     --icon-js: #b45309;
     --icon-img: #059669;
-    --icon-font: #7c3aed;
+    --icon-font: #b45309;
     --code-bg: #f1f5fb;
     --code-ink: #047857;
     --scroll-thumb: #b9cbe0;
     --tile-shadow: rgba(15, 23, 42, .16);
     --shine: rgba(255, 255, 255, .55);
-    --accent-grad: linear-gradient(120deg, #0284c7, #7c3aed 45%, #059669 90%);
+    --accent-grad: linear-gradient(120deg, #ea580c, #b45309 50%, #dc2626 90%);
   }
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -879,15 +879,15 @@
   /* ============================================================
      Flat + shadow layer (no decorative gradients)
      ============================================================ */
-  [data-theme="dark"] { --cta: #0369a1; }
-  [data-theme="light"] { --cta: #075985; }
+  [data-theme="dark"] { --cta: #c2410c; }
+  [data-theme="light"] { --cta: #b45309; }
 
   body::before { display: none; }
 
   .brand-mark {
     background: var(--cta);
     animation: none;
-    box-shadow: 0 8px 22px rgba(14, 165, 233, .40), inset 0 1px 0 rgba(255, 255, 255, .25);
+    box-shadow: 0 8px 22px rgba(234, 88, 12, .42), inset 0 1px 0 rgba(255, 255, 255, .25);
   }
   .brand h1 {
     background: none;
@@ -922,13 +922,13 @@
   .btn-primary {
     background: var(--cta);
     animation: none;
-    box-shadow: 0 6px 18px rgba(14, 165, 233, .38), inset 0 1px 0 rgba(255, 255, 255, .22);
+    box-shadow: 0 6px 18px rgba(234, 88, 12, .40), inset 0 1px 0 rgba(255, 255, 255, .22);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--cta);
     animation: none;
     filter: brightness(1.1);
-    box-shadow: 0 10px 26px rgba(14, 165, 233, .5), inset 0 1px 0 rgba(255, 255, 255, .25);
+    box-shadow: 0 10px 26px rgba(234, 88, 12, .52), inset 0 1px 0 rgba(255, 255, 255, .25);
   }
 
   .progress-inner {
@@ -944,7 +944,7 @@
   }
   .credit-icon {
     background: var(--cta);
-    box-shadow: 0 4px 12px rgba(14, 165, 233, .4), inset 0 1px 0 rgba(255, 255, 255, .25);
+    box-shadow: 0 4px 12px rgba(234, 88, 12, .42), inset 0 1px 0 rgba(255, 255, 255, .25);
   }
   .credit-badge::after { display: none; }
   .credit-badge:hover { box-shadow: 0 10px 26px var(--tile-shadow), 0 0 0 1px var(--border-strong); }
